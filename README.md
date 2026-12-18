@@ -158,4 +158,4 @@
 
 **历史与隐私**　剪贴板记录默认关闭，开启后可排除密码管理器等应用。剪贴板和截图历史各自默认保留 7 天、上限 500 MB，可以分别调整和清空。数据存放在本机，未单独加密。为支持重新裁剪，普通截图历史可能保留选区外的屏幕内容。
 
-[完整快捷键](GUIDE.md#快捷键) · [存储与隐私](GUIDE.md#设置与隐私) · [排查问题](GUIDE.md#排查问题) · [离线图文指南](https://github.com/hzihhuang/KeenBar/releases/download/V1/KeenBar-V1-Guide.html) · [源码与构建](DEVELOPMENT.md)
+[完整快捷键](GUIDE.md#快捷键) · [存储与隐私](GUIDE.md#设置与隐私) · [排查问题](GUIDE.md#排查问题) · [源码与构建](DEVELOPMENT.md)
