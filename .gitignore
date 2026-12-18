@@ -25,3 +25,7 @@ xcuserdata/
 *.sqlite
 *.sqlite-shm
 *.sqlite-wal
+
+# Personal copies with machine-specific shortcuts. The public manual is GUIDE.md.
+/KeenBar-功能与使用指南.md
+/KeenBar-功能与使用指南.html
