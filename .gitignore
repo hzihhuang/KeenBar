@@ -1,0 +1,27 @@
+# Build products, generated UI snapshots and local caches
+/build/
+/.build/
+/DerivedData/
+*.app/
+*.dSYM/
+*.zip
+
+# macOS and editor state
+.DS_Store
+xcuserdata/
+*.xcuserstate
+
+# Local signing and environment files
+/.qilan-signing-identity
+*.p12
+*.pfx
+*.mobileprovision
+*.provisionprofile
+.env
+.env.*
+!.env.example
+
+# Local application data
+*.sqlite
+*.sqlite-shm
+*.sqlite-wal
