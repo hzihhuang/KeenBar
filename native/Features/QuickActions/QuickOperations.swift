@@ -44,6 +44,7 @@ enum QuickOperation: String, Identifiable, CaseIterable {
     case reveal = "在访达中显示"
 
     var id: Self { self }
+    var title: String { L(rawValue) }
     var allowsPaste: Bool { ![.star, .unstar, .remove, .edit, .reveal, .open].contains(self) }
     private static let search: [QuickOperation: SearchIndex] = {
         let aliases: [QuickOperation: [String]] = [
@@ -56,7 +57,7 @@ enum QuickOperation: String, Identifiable, CaseIterable {
             .names: ["name"], .reveal: ["finder"],
         ]
         return Dictionary(uniqueKeysWithValues: allCases.map {
-            ($0, SearchIndex([$0.rawValue], aliases: aliases[$0] ?? []))
+            ($0, SearchIndex([$0.rawValue, AppLanguage.english.text($0.rawValue)], aliases: aliases[$0] ?? []))
         })
     }()
 
@@ -98,13 +99,13 @@ enum QuickOperation: String, Identifiable, CaseIterable {
 
     var primaryTitle: String {
         switch self {
-        case .star, .unstar, .remove, .edit: return rawValue
-        case .open: return "打开链接"
-        case .reveal: return "在访达中显示"
-        case .save, .compress: return "保存图片"
-        case .pin: return "贴图"
-        case .image, .qr: return "复制图片"
-        default: return "复制结果"
+        case .star, .unstar, .remove, .edit: return title
+        case .open: return L("打开链接")
+        case .reveal: return L("在访达中显示")
+        case .save, .compress: return L("保存图片")
+        case .pin: return L("贴图")
+        case .image, .qr: return L("复制图片")
+        default: return L("复制结果")
         }
     }
 }
@@ -223,7 +224,7 @@ struct QuickSource {
         image = prepared ?? (content.isImage ? QuickImage.load(content) : nil)
         var list: [QuickOperation] = []
         if let image {
-            title = "图片"
+            title = L("图片")
             symbol = "photo"
             detail = "\(image.pixels.width) × \(image.pixels.height)"
             list += [.image, .ocr]
@@ -231,22 +232,22 @@ struct QuickSource {
             if allowPin { list.append(.pin) }
             list += [.save, .compress]
         } else if !content.files.isEmpty {
-            title = "文件"
+            title = L("文件")
             symbol = "folder"
-            detail = "\(content.files.count) 个项目"
+            detail = L("%ld 个项目", content.files.count)
         } else if content.isImage {
-            title = "图片"
+            title = L("图片")
             symbol = "photo"
-            detail = "无法解码"
+            detail = L("无法解码")
         } else if let link {
-            title = "链接"
+            title = L("链接")
             symbol = "link"
             detail = link.host ?? ""
             list = [.plain, .parameters, .open, .clean, .domain, .qr, .encode, .decode]
         } else {
-            title = "文本"
+            title = L("文本")
             symbol = "text.alignleft"
-            detail = "\(content.text.count.formatted()) 字符"
+            detail = L("%@ 字符", content.text.count.formatted())
             list = [.plain, .joinLines, .trimSpaces, .upper, .lower, .encode, .decode, .qr]
             var recommended = [QuickOperation]()
             if input.first == "{" || input.first == "[" { recommended = [.formatJSON, .typescript, .compactJSON] }
@@ -288,14 +289,14 @@ struct QuickSource {
             let allowed = CharacterSet(charactersIn: "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~")
             return .text(text.addingPercentEncoding(withAllowedCharacters: allowed) ?? text)
         case .decode:
-            guard let decoded = text.removingPercentEncoding else { return .problem("无法解码，请检查百分号后的字符。") }
+            guard let decoded = text.removingPercentEncoding else { return .problem(L("无法解码，请检查百分号后的字符。")) }
             return .text(decoded)
         case .formatJSON:
-            guard let value = Self.prettyJSON(text) else { return .problem("无法解析 JSON，请检查引号、逗号和括号。") }
+            guard let value = Self.prettyJSON(text) else { return .problem(L("无法解析 JSON，请检查引号、逗号和括号。")) }
             return .text(value)
         case .clean:
             guard let link, var parts = URLComponents(url: link, resolvingAgainstBaseURL: false) else {
-                return .problem("无法解析链接。")
+                return .problem(L("无法解析链接。"))
             }
             let trackers: Set<String> = ["gclid", "fbclid", "dclid", "msclkid", "mc_cid", "mc_eid", "igshid", "ttclid"]
             if let raw = parts.percentEncodedQuery {
@@ -309,24 +310,24 @@ struct QuickSource {
             return .text(parts.string ?? text)
         case .domain: return .text(link?.host ?? "")
         case .qr:
-            guard let qr = QuickImage.qrCode(text) else { return .problem("内容过长，无法生成二维码。") }
+            guard let qr = QuickImage.qrCode(text) else { return .problem(L("内容过长，无法生成二维码。")) }
             return .picture(qr)
         case .paths, .reveal: return .text(content.files.map(\.path).joined(separator: "\n"))
         case .names: return .text(content.files.map(\.lastPathComponent).joined(separator: "\n"))
         case .compare:
-            guard let comparison else { return .problem("请从剪贴板历史中选择另一条文本。") }
+            guard let comparison else { return .problem(L("请从剪贴板历史中选择另一条文本。")) }
             return Self.diff(from: comparison, to: text)
         case .ocr:
             guard let image, let blocks = try? RecognizedTextBlock.recognize(in: image.pixels) else {
-                return .problem("未能读取图片文字。")
+                return .problem(L("未能读取图片文字。"))
             }
-            if blocks.isEmpty { return .problem("图片中没有识别到文字。") }
+            if blocks.isEmpty { return .problem(L("图片中没有识别到文字。")) }
             return .text(blocks.map(\.text).joined(separator: "\n"))
         case .compress:
-            guard let output = image?.compressed(quality: quality) else { return .problem("无法压缩这张图片。") }
+            guard let output = image?.compressed(quality: quality) else { return .problem(L("无法压缩这张图片。")) }
             return .picture(output)
         case .pin, .image, .save, .edit:
-            guard let image else { return .problem("无法读取图片。") }
+            guard let image else { return .problem(L("无法读取图片。")) }
             return .picture(image)
         }
     }
@@ -361,10 +362,10 @@ struct QuickSource {
     }
 
     private static func diff(from old: String, to new: String) -> QuickResult {
-        guard old != new else { return .problem("两条文本完全相同。") }
+        guard old != new else { return .problem(L("两条文本完全相同。")) }
         let first = old.components(separatedBy: "\n")
         let second = new.components(separatedBy: "\n")
-        guard first.count + second.count <= 1800 else { return .problem("对比文本过长，请选择较短的片段。") }
+        guard first.count + second.count <= 1800 else { return .problem(L("对比文本过长，请选择较短的片段。")) }
         let changes = second.difference(from: first)
         var removed = Set<Int>(), added = Set<Int>()
         for change in changes {

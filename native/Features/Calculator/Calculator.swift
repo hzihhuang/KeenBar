@@ -70,7 +70,7 @@ enum Calculator {
                 let hours = Double(m.1 ?? "0") ?? 0
                 let minutes = Double(m.2 ?? "0") ?? 0
                 let value = hours * 3600 + minutes * 60 + (Double(m.3 ?? "0") ?? 0)
-                if value.isFinite { return format(value) + "秒" }
+                if value.isFinite { return format(value) + (AppLanguage.current == .english ? "s" : "秒") }
             }
         }
         guard !disabled.contains("arithmetic") else { return nil }
@@ -83,7 +83,7 @@ enum Calculator {
             guard rate <= 10 else { return nil }
             return format(price * rate / 10)
         }
-        guard let m = text.wholeMatch(of: #/^(今天|[0-9]{4}-\d\d-\d\d)([+-])(今天|[0-9]{4}-\d\d-\d\d|\d+天)$/#) else { return nil }
+        guard let m = text.wholeMatch(of: #/^(今天|today|[0-9]{4}-\d\d-\d\d)([+-])(今天|today|[0-9]{4}-\d\d-\d\d|\d+(?:天|d))$/#) else { return nil }
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: "en_US_POSIX")
         formatter.calendar = Calendar(identifier: .gregorian)
@@ -92,15 +92,15 @@ enum Calculator {
         calendar.timeZone = formatter.timeZone
         let today = calendar.startOfDay(for: Date())
         func day(_ value: Substring) -> Date? {
-            value == "今天" ? today : formatter.date(from: String(value))
+            value == "今天" || value == "today" ? today : formatter.date(from: String(value))
         }
         guard let start = day(m.1) else { return nil }
-        if m.3.hasSuffix("天"), let count = Int(m.3.dropLast()), count <= 365000,
+        if m.3.hasSuffix("天") || m.3.hasSuffix("d"), let count = Int(m.3.dropLast()), count <= 365000,
            let date = calendar.date(byAdding: .day, value: m.2 == "-" ? -count : count, to: start) {
             return formatter.string(from: date)
         }
         guard m.2 == "-", let end = day(m.3), let days = calendar.dateComponents([.day], from: end, to: start).day else { return nil }
-        return "\(days)天"
+        return String(days) + (AppLanguage.current == .english ? "d" : "天")
     }
 
     private static func format(_ value: Double) -> String {

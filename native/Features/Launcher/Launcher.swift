@@ -34,13 +34,13 @@ extension PaletteView {
         ("#colorHistory", "历史色板", "swatchpalette", "吸色历史 颜色 色板 palette colors hex rgb hsl"),
     ].map { id, title, symbol, aliases in
         // Treat 截屏 as a full title so the localized system app doesn't always outrank this command.
-        let names = id == "#screenshot" ? [title, "截屏"] : [title]
+        let names = [title, AppLanguage.english.text(title)] + (id == "#screenshot" ? ["截屏"] : [])
         return (id, title, symbol, SearchIndex(names, aliases: aliases.split(separator: " ").map(String.init)))
     }
 
     private static let toolCommands = DeveloperTool.allCases.map { tool in
-        (id: "#tool." + tool.rawValue, title: tool.title, symbol: tool.symbol,
-         index: SearchIndex(tool == .time ? [tool.title, "时间戳"] : [tool.title],
+        (id: "#tool." + tool.rawValue, title: tool.titleKey, symbol: tool.symbol,
+         index: SearchIndex([tool.titleKey, AppLanguage.english.text(tool.titleKey)] + (tool == .time ? ["时间戳"] : []),
                             aliases: tool == .color ? ["color", "hex", "rgb", "rgba", "hsl", "hsla"] : [tool.rawValue]))
     }
 
@@ -77,10 +77,10 @@ extension PaletteView {
         for item in Self.commands {
             if item.id == "#actions" && !app.actionsEnabled { continue }
             if !app.screenshotEnabled && ["#screenshot", "#shotHistory", "#pickColor", "#colorHistory"].contains(item.id) { continue }
-            add(item.id, .command(item.id, item.title, item.symbol), item.index)
+            add(item.id, .command(item.id, L(item.title), item.symbol), item.index)
         }
         for item in Self.toolCommands where !keyword.isEmpty || prioritized.contains(item.id) || uses[item.id] != nil {
-            add(item.id, .command(item.id, item.title, item.symbol), item.index)
+            add(item.id, .command(item.id, L(item.title), item.symbol), item.index)
         }
         if app.appsEnabled {
             for item in app.apps where !keyword.isEmpty || prioritized.contains(item.id) || uses[item.id] != nil {
@@ -102,10 +102,10 @@ extension PaletteView {
             }
             if !items.isEmpty { home.append(.section(title)); home += items }
         }
-        group("置顶", pins, limit: pins.count)
-        group("最近使用", recent, limit: 4)
-        group("常用", entries.filter { $0.score > 0 }.map(\.id), limit: 5)
-        group("功能", Self.commands.map(\.id), limit: Self.commands.count)
+        group(L("置顶"), pins, limit: pins.count)
+        group(L("最近使用"), recent, limit: 4)
+        group(L("常用"), entries.filter { $0.score > 0 }.map(\.id), limit: 5)
+        group(L("功能"), Self.commands.map(\.id), limit: Self.commands.count)
         return home
     }
 
@@ -168,8 +168,8 @@ extension PaletteView {
         }
         clearDeveloperTool()
         if toolParent != nil { toolParent = nil; updateHeader() }
-        statusText = "全局搜索"
-        empty.stringValue = "没有匹配的应用或功能"
+        statusText = L("全局搜索")
+        empty.stringValue = L("没有匹配的应用或功能")
         if let result {
             let expression = result.source + (result.unit == nil ? "   =   " : "   →   ")
             calculation.rootView = CalculationLine(expression: expression, value: result.value)
@@ -177,10 +177,10 @@ extension PaletteView {
             unit.removeAllItems()
             unit.addItems(withTitles: result.targets)
             if let selected = result.unit { unit.selectItem(withTitle: selected) }
-            statusText = result.unit == nil ? "计算结果" : "单位换算"
+            statusText = result.unit == nil ? L("计算结果") : L("单位换算")
         } else {
             if keyword.utf16.count > 160 {
-                empty.stringValue = "没有识别出内容类型。试试在内容前输入 json、base64、url 或 qr，再加一个空格。"
+                empty.stringValue = L("没有识别出内容类型。试试在内容前输入 json、base64、url 或 qr，再加一个空格。")
             } else {
                 let term = keyword.lowercased()
                 rows = matchingLaunches(term)
@@ -195,10 +195,10 @@ extension PaletteView {
                 return
             }
             if rows.isEmpty && keyword.hasPrefix(";") {
-                empty.stringValue = "未找到片段，可前往设置 → 剪贴板历史 → 常用片段添加。"
+                empty.stringValue = L("未找到片段，可前往设置 → 剪贴板历史 → 常用片段添加。")
             }
             if rows.isEmpty, canEncodeSearch {
-                empty.stringValue += "\n按 ⌘B 或回车，将当前文本编码为 Base64"
+                empty.stringValue += L("\n按 ⌘B 或回车，将当前文本编码为 Base64")
             }
         }
         reload(replacing: search.currentEditor() == nil ? [] : previous)

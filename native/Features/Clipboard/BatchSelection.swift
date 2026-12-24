@@ -66,36 +66,36 @@ extension PaletteView {
     }
 
     func batchActions(_ entries: [ClipboardHistory.Entry]) -> [BarAction] {
-        var actions = [BarAction("取消", "Esc") { [weak self] in self?.clearBatch() }]
+        var actions = [BarAction(L("取消"), "Esc") { [weak self] in self?.clearBatch() }]
         let saved = entries.allSatisfy { app.history.favorites.contains($0.id) }
-        actions.append(BarAction(saved ? "取消收藏" : "收藏") { [weak self] in
+        actions.append(BarAction(saved ? L("取消收藏") : L("收藏")) { [weak self] in
             guard let self else { return }
             for item in entries { self.app.history.setFavorite(item.id, enabled: !saved) }
             self.clearBatch()
             self.update()
-            self.showNotice(saved ? "已取消收藏" : "已收藏")
+            self.showNotice(saved ? L("已取消收藏") : L("已收藏"))
         })
-        actions.append(BarAction("删除") { [weak self] in self?.deleteBatch(entries) })
+        actions.append(BarAction(L("删除")) { [weak self] in self?.deleteBatch(entries) })
         if app.history.recording {
             if entries.allSatisfy({ $0.kind == .text || $0.kind == .link }) || entries.allSatisfy({ $0.kind == .image }) {
-                actions.append(BarAction("合并复制", "⌘C") { [weak self] in self?.mergeMenu() })
+                actions.append(BarAction(L("合并复制"), "⌘C") { [weak self] in self?.mergeMenu() })
             }
-            actions.append(BarAction("依次粘贴", "↵") { [weak self] in self?.pasteBatch() })
+            actions.append(BarAction(L("依次粘贴"), "↵") { [weak self] in self?.pasteBatch() })
         }
         return actions
     }
 
     func deleteBatch(_ entries: [ClipboardHistory.Entry]) {
         guard let window else { return }
-        app.confirmDestructiveAction(in: window, title: "删除选中的 \(entries.count) 条记录？",
-            detail: "记录和关联文件会从本机移除。", button: "删除") { [weak self] ok in
+        app.confirmDestructiveAction(in: window, title: L("删除选中的 %ld 条记录？", entries.count),
+            detail: L("记录和关联文件会从本机移除。"), button: L("删除")) { [weak self] ok in
             guard ok, let self else { return }
             do {
                 try self.app.history.removeMany(Set(entries.map(\.id)))
                 self.clearBatch()
                 self.app.refreshViews()
-                self.showNotice(self.app.history.canUndoDeletion ? "已删除，可在 15 秒内撤销" : "已删除")
-            } catch { self.showNotice("删除失败，请检查存储目录。") }
+                self.showNotice(self.app.history.canUndoDeletion ? L("已删除，可在 15 秒内撤销") : L("已删除"))
+            } catch { self.showNotice(L("删除失败，请检查存储目录。")) }
         }
     }
 
@@ -103,7 +103,7 @@ extension PaletteView {
         guard app.history.canUndoDeletion else { return }
         let count = app.history.undoDeletion()
         app.refreshViews()
-        showNotice(count > 0 ? "已恢复 \(count) 条记录" : "记录已存在")
+        showNotice(count > 0 ? L("已恢复 %ld 条记录", count) : L("记录已存在"))
     }
 
     func pasteBatch() {
@@ -120,11 +120,11 @@ extension PaletteView {
         let entries = batch
         let images = entries.allSatisfy { $0.kind == .image }
         guard images || entries.allSatisfy({ $0.kind == .text || $0.kind == .link }) else {
-            showNotice("请单独选择文字或图片进行合并")
+            showNotice(L("请单独选择文字或图片进行合并"))
             return
         }
         let menu = NSMenu()
-        let labels = images ? ["纵向拼接", "横向拼接"] : ["换行", "逗号", "空格", "无分隔符", "自定义分隔符…"]
+        let labels = images ? [L("纵向拼接"), L("横向拼接")] : [L("换行"), L("逗号"), L("空格"), L("无分隔符"), L("自定义分隔符…")]
         for (index, label) in labels.enumerated() {
             let item = menu.addItem(withTitle: label, action: #selector(mergeChoice(_:)), keyEquivalent: "")
             item.tag = index
@@ -138,12 +138,12 @@ extension PaletteView {
         guard !entries.isEmpty, let window else { return }
         if item.tag == 4 {
             let dialog = NSAlert()
-            dialog.messageText = "自定义分隔符"
+            dialog.messageText = L("自定义分隔符")
             let field = NSTextField(frame: NSRect(x: 0, y: 0, width: 285, height: 26))
-            field.placeholderString = "例如  |  或 \\n"
+            field.placeholderString = L("例如  |  或 \\n")
             dialog.accessoryView = field
-            dialog.addButton(withTitle: "合并复制")
-            dialog.addButton(withTitle: "取消")
+            dialog.addButton(withTitle: L("合并复制"))
+            dialog.addButton(withTitle: L("取消"))
             dialog.window.initialFirstResponder = field
             dialog.beginSheetModal(for: window) { [weak self] response in
                 if response == .alertFirstButtonReturn {
@@ -158,7 +158,7 @@ extension PaletteView {
     private func merge(_ entries: [ClipboardHistory.Entry], separator: String, horizontal: Bool = false) {
         copyTask?.cancel()
         let change = app.localPasteboard.changeCount
-        showNotice("正在合并 \(entries.count) 条记录…")
+        showNotice(L("正在合并 %ld 条记录…", entries.count))
         copyTask = Task { [weak self, history = app.history] in
             let pictures = entries.first?.kind == .image
             var text = [String]()
@@ -169,15 +169,15 @@ extension PaletteView {
                 if pictures {
                     guard let source = await history.actionContent(for: entry),
                           let image = await Task.detached(operation: { QuickImage.load(source)?.pixels }).value else {
-                        self?.showNotice("图片读取失败，未复制"); return
+                        self?.showNotice(L("图片读取失败，未复制")); return
                     }
                     pixels += image.width * image.height
-                    guard pixels <= 48_000_000 else { self?.showNotice("图片总尺寸过大"); return }
+                    guard pixels <= 48_000_000 else { self?.showNotice(L("图片总尺寸过大")); return }
                     images.append(image)
                 } else {
-                    guard let value = await history.fullText(entry) else { self?.showNotice("记录已过期"); return }
+                    guard let value = await history.fullText(entry) else { self?.showNotice(L("记录已过期")); return }
                     bytes += value.utf8.count + separator.utf8.count
-                    guard bytes < 16_777_216 else { self?.showNotice("合并内容过长"); return }
+                    guard bytes < 16_777_216 else { self?.showNotice(L("合并内容过长")); return }
                     text.append(value)
                 }
             }
@@ -187,11 +187,11 @@ extension PaletteView {
             guard let self, !Task.isCancelled, self.app.history.recording else { return }
             guard self.app.localPasteboard.changeCount == change, let data,
                   history.writeActionResult(data, type: pictures ? .png : .string, remember: true) else {
-                self.showNotice("图片过大或剪贴板已变化，未复制"); return
+                self.showNotice(L("图片过大或剪贴板已变化，未复制")); return
             }
             self.clearBatch()
             self.app.sampleClipboard()
-            self.showNotice("已复制合并结果")
+            self.showNotice(L("已复制合并结果"))
         }
     }
 

@@ -111,13 +111,13 @@ final class PinnedImageView: NSView {
         guard let window else { return nil }
         let menu = NSMenu()
         for percent in [100, 85, 65, 45, 25] {
-            let item = menu.addItem(withTitle: "不透明度 \(percent)%", action: #selector(setOpacity(_:)), keyEquivalent: "")
+            let item = menu.addItem(withTitle: L("不透明度 %ld%%", percent), action: #selector(setOpacity(_:)), keyEquivalent: "")
             item.tag = percent
             item.target = self
             item.state = Int((window.alphaValue * 100).rounded()) == percent ? .on : .off
         }
         menu.addItem(.separator())
-        let close = menu.addItem(withTitle: "关闭贴图", action: #selector(closePin), keyEquivalent: "")
+        let close = menu.addItem(withTitle: L("关闭贴图"), action: #selector(closePin), keyEquivalent: "")
         close.target = self
         return menu
     }

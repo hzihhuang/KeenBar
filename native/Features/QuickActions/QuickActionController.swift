@@ -27,9 +27,9 @@ final class QuickActionController: ObservableObject {
 
     func advance() {
         guard canContinue, let source, let result, let palette = app.palette else { return }
-        guard steps.count < 12 else { message = "已到 12 步，可按 Esc 返回"; return }
+        guard steps.count < 12 else { message = L("已到 12 步，可按 Esc 返回"); return }
         if case .picture = result, steps.contains(where: { $0.source.image != nil }), source.image != nil {
-            message = "请先复制图片或将图片转为文字。"
+            message = L("请先复制图片或将图片转为文字。")
             return
         }
         steps.append(Step(source: source, operation: operation, result: result, origin: origin,
@@ -41,7 +41,7 @@ final class QuickActionController: ObservableObject {
         compareID = ""
         candidates = []
         palette.search.stringValue = ""
-        origin = "第 \(steps.count + 1) 步 · " + operation.rawValue
+        origin = L("第 %ld 步 · ", steps.count + 1) + operation.title
         self.result = nil
         self.source = nil
         waiting = true
@@ -124,7 +124,7 @@ final class QuickActionController: ObservableObject {
             return
         }
         target = app.externalForeground()
-        origin = (target?.localizedName ?? "当前应用") + " · 选区"
+        origin = (target?.localizedName ?? L("当前应用")) + L(" · 选区")
         load = Task { [weak self] in
             guard let self else { return }
             do {
@@ -148,7 +148,7 @@ final class QuickActionController: ObservableObject {
     func openHistory(_ entry: ClipboardHistory.Entry) {
         guard app.actionsEnabled, !isPresented, !copyInFlight, app.clipboardWindow?.attachedSheet == nil else { return }
         target = app.clipboardTarget
-        origin = entry.source.map { "剪贴板历史 · " + $0 } ?? "剪贴板历史"
+        origin = entry.displaySource.map { L("剪贴板历史 · ") + $0 } ?? L("剪贴板历史")
         currentID = entry.id
         guard present() else { return }
         load = Task { [weak self] in
@@ -161,7 +161,7 @@ final class QuickActionController: ObservableObject {
 
     func openScreenshot(_ id: UUID) {
         guard !isPresented, !copyInFlight, app.screenshotEnabled else { return }
-        origin = "截图历史"
+        origin = L("截图历史")
         target = app.externalForeground()
         screenshotID = id
         guard present() else { return }
@@ -203,7 +203,7 @@ final class QuickActionController: ObservableObject {
         let reuse = session != nil
         if isPresented { resetSession() }
         target = destination
-        origin = "系统剪贴板"
+        origin = L("系统剪贴板")
         let content = app.history.currentActionContent(frontmost: nil)
         if reuse {
             // Retry with the clipboard after an unavailable selection, without changing the parent.
@@ -342,21 +342,21 @@ final class QuickActionController: ObservableObject {
         guard !waiting, let source, let result, result.usable else { return }
         switch operation {
         case .open:
-            guard let link = source.link, NSWorkspace.shared.open(link) else { message = "无法打开链接"; return }
+            guard let link = source.link, NSWorkspace.shared.open(link) else { message = L("无法打开链接"); return }
             dismiss()
         case .reveal:
             NSWorkspace.shared.activateFileViewerSelecting(source.content.files)
             dismiss()
         case .star, .unstar:
-            guard let id = currentID, app.history.contains(id) else { message = "这条记录已过期"; return }
+            guard let id = currentID, app.history.contains(id) else { message = L("这条记录已过期"); return }
             let saved = operation == .star
             app.history.setFavorite(id, enabled: saved)
             _ = app.history.prune()
             dismiss(returning: true)
-            app.palette?.showNotice(saved ? "已收藏" : "已取消收藏")
+            app.palette?.showNotice(saved ? L("已收藏") : L("已取消收藏"))
         case .remove:
             guard let id = currentID, let panel, let session else { return }
-            app.confirmDestructiveAction(in: panel, title: "删除这条记录？", detail: "记录和关联的历史数据将从本机移除。", button: "删除") {
+            app.confirmDestructiveAction(in: panel, title: L("删除这条记录？"), detail: L("记录和关联的历史数据将从本机移除。"), button: L("删除")) {
                 [weak self] ok in
                 guard let self, self.session == session, ok else { return }
                 do {
@@ -364,7 +364,7 @@ final class QuickActionController: ObservableObject {
                     self.dismiss(returning: true)
                     // Returning already refreshes the parent list. A second reload cancels the row animation.
                     self.app.objectWillChange.send()
-                } catch { self.message = "删除失败，请检查存储目录。" }
+                } catch { self.message = L("删除失败，请检查存储目录。") }
             }
         case .edit:
             guard let id = screenshotID, let session, let screen = panel?.screen else { return }
@@ -376,7 +376,7 @@ final class QuickActionController: ObservableObject {
                 self.waiting = false
                 self.load = nil
                 guard let entry, self.app.screenshotEnabled, !self.app.screenshotTools.isCapturing else {
-                    self.message = "这张截图暂时无法编辑"
+                    self.message = L("这张截图暂时无法编辑")
                     return
                 }
                 self.dismiss()
@@ -400,11 +400,11 @@ final class QuickActionController: ObservableObject {
         guard let session, !waiting, let result, result.usable, let (bytes, type) = result.payload else { return }
         app.sampleClipboard()
         guard app.history.writeActionResult(bytes, type: type, remember: true) else {
-            message = "无法写入剪贴板"
+            message = L("无法写入剪贴板")
             return
         }
         app.sampleClipboard()
-        message = "已复制"
+        message = L("已复制")
         if keepOpen { return }
         waiting = true
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.38) { [weak self] in
@@ -416,14 +416,14 @@ final class QuickActionController: ObservableObject {
         guard let session, !waiting, let panel, panel.attachedSheet == nil, case .picture(let image) = result else { return }
         let picker = NSSavePanel()
         picker.allowedContentTypes = [image.jpeg ? .jpeg : .png]
-        picker.nameFieldStringValue = (operation == .qr ? "二维码" : "图片") + (image.jpeg ? ".jpg" : ".png")
+        picker.nameFieldStringValue = (operation == .qr ? L("二维码") : L("图片")) + (image.jpeg ? ".jpg" : ".png")
         picker.canCreateDirectories = true
         picker.beginSheetModal(for: panel) { [weak self] response in
             guard let self, self.session == session, response == .OK, let url = picker.url else { return }
             do {
                 try image.bytes.write(to: url, options: .atomic)
                 self.dismiss()
-            } catch { self.message = "无法保存，请换一个位置" }
+            } catch { self.message = L("无法保存，请换一个位置") }
         }
     }
 
@@ -431,7 +431,7 @@ final class QuickActionController: ObservableObject {
         guard operation.allowsPaste, let session, let panel, !waiting, !app.pastePending, let target, !target.isTerminated,
               let result, result.usable, let (bytes, type) = result.payload else { return }
         guard app.accessibility() else {
-            message = "请先允许辅助功能"
+            message = L("请先允许辅助功能")
             _ = app.accessibility(true)
             return
         }
@@ -463,7 +463,7 @@ final class QuickActionController: ObservableObject {
             }
             guard let panel, self.session == session else { return }
             self.waiting = false
-            self.message = "未能安全切回原应用，已取消粘贴"
+            self.message = L("未能安全切回原应用，已取消粘贴")
             panel.makeKeyAndOrderFront(nil)
             self.app.palette?.focusSearch()
         }

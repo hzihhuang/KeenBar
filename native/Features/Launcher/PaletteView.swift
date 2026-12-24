@@ -6,6 +6,7 @@ final class PaletteBody: NSView {
 
 final class PaletteView: PaletteBackground, NSTableViewDelegate, NSTableViewDataSource, NSTextFieldDelegate {
     unowned let app: AppDelegate
+    let interfaceScale: CGFloat
     let viewport = PaletteBody()
     let motion = PaletteWindowMotion()
     var animatedContent: NSView { actionView ?? bodyView }
@@ -22,7 +23,7 @@ final class PaletteView: PaletteBackground, NSTableViewDelegate, NSTableViewData
     let back = NSButton()
     let settings = NSButton()
     let manage = NSButton()
-    let filter = NSSegmentedControl(labels: ["全部", "收藏"], trackingMode: .selectOne, target: nil, action: nil)
+    let filter = NSSegmentedControl(labels: [L("全部"), L("收藏")], trackingMode: .selectOne, target: nil, action: nil)
     let historyFilters = HistoryFilters()
     let bar = NSHostingView(rootView: PaletteBar(status: "", actions: []))
     var statusText = ""
@@ -41,7 +42,7 @@ final class PaletteView: PaletteBackground, NSTableViewDelegate, NSTableViewData
     var developerView: NSView?
     var appPreview: NSView?
     var lastTypedSearch: String?
-    var hint = "搜索应用、输入算式，或粘贴 JSON、Base64…"
+    var hint = L("搜索应用、输入算式，或粘贴 JSON、Base64…")
     var page: PalettePage = .launcher
     var clipboard: Bool { page.isClipboard }
     var launcherPosition: LauncherPosition?
@@ -80,7 +81,13 @@ final class PaletteView: PaletteBackground, NSTableViewDelegate, NSTableViewData
 
     init(frame: NSRect, app: AppDelegate) {
         self.app = app
+        interfaceScale = app.interfaceSize.scale
         super.init(frame: frame)
+        // Keep the AppKit controls, embedded SwiftUI views and hit testing in one coordinate space.
+        if interfaceScale != 1 {
+            setBoundsSize(NSSize(width: frame.width / interfaceScale, height: frame.height / interfaceScale))
+        }
+        motion.fullHeight = frame.height
         autoresizingMask = [.width, .height]
         wantsLayer = true
         viewport.wantsLayer = true
@@ -92,7 +99,7 @@ final class PaletteView: PaletteBackground, NSTableViewDelegate, NSTableViewData
         separator.boxType = .separator
         separator.alphaValue = 0.55
         addSubview(separator)
-        magnifier.image = NSImage(systemSymbolName: "magnifyingglass", accessibilityDescription: "搜索")
+        magnifier.image = NSImage(systemSymbolName: "magnifyingglass", accessibilityDescription: L("搜索"))
         magnifier.wantsLayer = true
         back.wantsLayer = true
         magnifier.symbolConfiguration = .init(pointSize: 17, weight: .medium)
@@ -141,7 +148,7 @@ final class PaletteView: PaletteBackground, NSTableViewDelegate, NSTableViewData
         for (button, title, symbol, selector) in [
             (back, "", "chevron.left", #selector(goBack)),
             (settings, "", "slider.horizontal.3", #selector(openSettings)),
-            (manage, "收藏与管理", "", #selector(openManagement)),
+            (manage, L("收藏与管理"), "", #selector(openManagement)),
         ] {
             button.title = title
             button.font = .systemFont(ofSize: 12, weight: .medium)
@@ -156,8 +163,8 @@ final class PaletteView: PaletteBackground, NSTableViewDelegate, NSTableViewData
             }
             addSubview(button)
         }
-        back.toolTip = "返回"
-        settings.toolTip = "打开启览设置"
+        back.toolTip = L("返回")
+        settings.toolTip = L("打开启览设置")
         historyFilters.loadSources = { [weak app] in app?.history.sources ?? [] }
         historyFilters.onChange = { [weak self] in
             self?.update(newQuery: true)
@@ -181,11 +188,18 @@ final class PaletteView: PaletteBackground, NSTableViewDelegate, NSTableViewData
     }
     required init?(coder: NSCoder) { nil }
 
+    override func setFrameSize(_ size: NSSize) {
+        super.setFrameSize(size)
+        guard interfaceScale != 1, size.width > 0, size.height > 0 else { return }
+        let logical = NSSize(width: size.width / interfaceScale, height: size.height / interfaceScale)
+        if bounds.size != logical { setBoundsSize(logical) }
+    }
+
     override func layout() {
         super.layout()
         let w = bounds.width
         let h = bounds.height
-        let bodyHeight = max(h, motion.targetHeight ?? h)
+        let bodyHeight = max(h, (motion.targetHeight ?? 0) / interfaceScale)
         // Clip animated content between the fixed search field and the bottom bar.
         let header: CGFloat = 52
         let footer: CGFloat = actionView == nil ? 45 : 0
@@ -193,9 +207,9 @@ final class PaletteView: PaletteBackground, NSTableViewDelegate, NSTableViewData
         bodyView.frame = NSRect(x: 0, y: -header, width: w, height: bodyHeight)
         magnifier.frame = NSRect(x: 16, y: 16, width: 22, height: 22)
         separator.frame = NSRect(x: 14, y: 51, width: w - 28, height: 1)
-        let trailing: CGFloat = page.isLibrary || page == .actions ? 150 : managing ? 182 : clipboard ? 246 : 56
+        let trailing: CGFloat = page.isLibrary || page == .actions ? 206 : managing ? 182 : clipboard ? 246 : 56
         search.frame = NSRect(x: 48, y: 15, width: max(50, w - 48 - trailing), height: 32)
-        libraryTitle.frame = NSRect(x: w - 140, y: 20, width: 88, height: 20)
+        libraryTitle.frame = NSRect(x: w - 198, y: 20, width: 146, height: 20)
         back.frame = NSRect(x: 10, y: 12, width: 32, height: 32)
         settings.frame = NSRect(x: w - 44, y: 12, width: 32, height: 32)
         bar.frame = NSRect(x: 0, y: h - 45, width: w, height: 45)
@@ -357,18 +371,18 @@ final class PaletteView: PaletteBackground, NSTableViewDelegate, NSTableViewData
         let close = page == .actions ? actionParent == nil :
             !app.launcherEnabled && !(managing && page == .clipboard)
         back.image = NSImage(systemSymbolName: close ? "xmark" : "chevron.left", accessibilityDescription: nil)
-        let parentTitle = managing && page == .clipboard ? "剪贴板历史" : "全局搜索"
-        back.toolTip = close ? "关闭" : "返回" + (actionParent?.page.title ?? parentTitle)
+        let parentTitle = managing && page == .clipboard ? L("剪贴板历史") : L("全局搜索")
+        back.toolTip = close ? L("关闭") : L("返回%@", actionParent?.page.title ?? parentTitle)
         libraryTitle.isHidden = !page.isLibrary && page != .actions
         libraryTitle.stringValue = page.title
         manage.isHidden = !clipboard || managing
         filter.isHidden = !clipboard || !managing
         caption.isHidden = !clipboard || managing
         switch page {
-        case .actions: search.placeholderString = "搜索快捷操作…"
-        case .shotHistory: search.placeholderString = "按日期或时间搜索截图…"
-        case .colorHistory: search.placeholderString = "搜索 HEX、RGB 或 HSL 色值…"
-        case .clipboard, .favorites: search.placeholderString = managing ? "搜索历史、收藏或图片文字" : "搜索剪贴板历史…"
+        case .actions: search.placeholderString = L("搜索快捷操作…")
+        case .shotHistory: search.placeholderString = L("按日期或时间搜索截图…")
+        case .colorHistory: search.placeholderString = L("搜索 HEX、RGB 或 HSL 色值…")
+        case .clipboard, .favorites: search.placeholderString = managing ? L("搜索历史、收藏或图片文字") : L("搜索剪贴板历史…")
         case .launcher: search.placeholderString = hint
         }
         needsLayout = true
@@ -475,33 +489,33 @@ final class PaletteView: PaletteBackground, NSTableViewDelegate, NSTableViewData
         cell.pin.isHidden = true
         cell.favorite.layer?.removeAnimation(forKey: "palette.pop")
         cell.copyItem.layer?.removeAnimation(forKey: "palette.pop")
-        cell.copyItem.image = NSImage(systemSymbolName: "doc.on.doc", accessibilityDescription: "复制")
+        cell.copyItem.image = NSImage(systemSymbolName: "doc.on.doc", accessibilityDescription: L("复制"))
         cell.copyItem.contentTintColor = .detailInk
         cell.toolTip = nil
         switch rows[index] {
         case .command(let id, let name, let symbol):
             cell.title.stringValue = name
             cell.icon.image = NSImage(systemSymbolName: symbol, accessibilityDescription: name)
-            styleLaunch(cell, id: id, kind: id.hasPrefix("#tool.") ? "搜索工具" : "功能")
+            styleLaunch(cell, id: id, kind: id.hasPrefix("#tool.") ? L("搜索工具") : L("功能"))
         case .snippet(let snippet):
             cell.title.stringValue = snippet.name
-            cell.icon.image = NSImage(systemSymbolName: "text.bubble", accessibilityDescription: "常用片段")
-            cell.trailing.stringValue = snippet.trigger + "    复制片段"
+            cell.icon.image = NSImage(systemSymbolName: "text.bubble", accessibilityDescription: L("常用片段"))
+            cell.trailing.stringValue = snippet.trigger + L("    复制片段")
         case .app(let item):
             cell.title.stringValue = item.title
             cell.icon.image = app.iconCache.icon(at: item.url)
             cell.toolTip = item.url.path
-            styleLaunch(cell, id: item.id, kind: "应用")
+            styleLaunch(cell, id: item.id, kind: L("应用"))
         case .section(let title):
             cell.header = true
             cell.title.stringValue = title
             cell.title.font = .boldSystemFont(ofSize: 11)
             cell.title.textColor = .detailInk
         case .clip(let item):
-            cell.title.stringValue = item.title
+            cell.title.stringValue = item.displayTitle
             cell.icon.image = NSImage(systemSymbolName: item.kind.symbol, accessibilityDescription: item.kind.label)
             cell.trailing.stringValue =
-                managing ? item.time.formatted(date: .numeric, time: .shortened) : Self.clock.string(from: item.time)
+                managing ? item.time.formatted(.dateTime.locale(AppLanguage.current.locale).year().month(.twoDigits).day().hour().minute()) : Self.clock.string(from: item.time)
             if managing {
                 let saved = app.history.favorites.contains(item.id)
                 configureFavorite(cell.favorite, saved: saved)
@@ -509,7 +523,7 @@ final class PaletteView: PaletteBackground, NSTableViewDelegate, NSTableViewData
                     button.target = self
                     button.identifier = .init(item.id)
                 }
-                cell.toolTip = item.title
+                cell.toolTip = item.displayTitle
                 cell.copyItem.isEnabled = app.history.recording
                 cell.copyItem.action = #selector(copyManagedItem(_:))
                 cell.favorite.action = #selector(toggleFavorite(_:))
@@ -600,13 +614,13 @@ final class PaletteView: PaletteBackground, NSTableViewDelegate, NSTableViewData
             app.recordLaunch("#snippets")
             let ok = app.history.writeActionResult(Data(snippet.expanded.utf8), type: .string, remember: true)
             if ok { app.sampleClipboard() }
-            showNotice(ok ? "已复制片段" : "复制失败")
+            showNotice(ok ? L("已复制片段") : L("复制失败"))
         case .app(let item):
             app.hideClipboard()
             app.performLaunch(item, toggle: false, fromPalette: true)
         case .clip(let entry):
             if plainText && entry.kind != .text && entry.kind != .link {
-                showNotice("仅文本和链接支持纯文本粘贴")
+                showNotice(L("仅文本和链接支持纯文本粘贴"))
                 return
             }
             app.sampleClipboard()
@@ -624,7 +638,7 @@ final class PaletteView: PaletteBackground, NSTableViewDelegate, NSTableViewData
         if let result {
             app.recordLaunch("#calculator")
             app.localPasteboard.clearContents()
-            showNotice(app.localPasteboard.setString(result.value, forType: .string) ? "已复制" : "复制失败")
+            showNotice(app.localPasteboard.setString(result.value, forType: .string) ? L("已复制") : L("复制失败"))
         } else if let entry = selection, app.history.recording {
             app.sampleClipboard()
             copyTask?.cancel()
@@ -634,10 +648,10 @@ final class PaletteView: PaletteBackground, NSTableViewDelegate, NSTableViewData
                     !self.app.pastePending
                 else { return }
                 if history.put(copy) {
-                    self.showNotice("已复制")
+                    self.showNotice(L("已复制"))
                     await self.showCopyCheck(entry.id)
                 } else {
-                    self.showNotice("复制失败，剪贴板或记录已发生变化。")
+                    self.showNotice(L("复制失败，剪贴板或记录已发生变化。"))
                 }
             }
         }

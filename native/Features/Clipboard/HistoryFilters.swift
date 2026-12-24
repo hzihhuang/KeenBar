@@ -12,18 +12,19 @@ final class HistoryFilters: NSView {
 
     override init(frame: NSRect) {
         super.init(frame: frame)
-        source.addItem(withTitle: "全部来源")
-        kind.addItems(withTitles: ["全部类型"] + kinds.map(\.label))
-        period.addItems(withTitles: ["全部日期", "今天", "昨天", "近 7 天", "近 30 天", "指定日期"])
+        source.addItem(withTitle: L("全部来源"))
+        kind.addItems(withTitles: [L("全部类型")] + kinds.map(\.label))
+        period.addItems(withTitles: [L("全部日期"), L("今天"), L("昨天"), L("近 7 天"), L("近 30 天"), L("指定日期")])
+        day.locale = AppLanguage.current.locale
         day.datePickerElements = .yearMonthDay
         day.datePickerStyle = .textFieldAndStepper
         day.dateValue = Date()
         day.isHidden = true
-        resetButton.title = "重置"
+        resetButton.title = L("重置")
         resetButton.bezelStyle = .rounded
         resetButton.isEnabled = false
-        for (control, label) in [(source as NSControl, "来源应用"), (kind, "内容类型"), (period, "复制日期"),
-                                 (day, "指定日期"), (resetButton, "重置筛选")] {
+        for (control, label) in [(source as NSControl, L("来源应用")), (kind, L("内容类型")), (period, L("复制日期")),
+                                 (day, L("指定日期")), (resetButton, L("重置筛选"))] {
             control.controlSize = .small
             control.font = .systemFont(ofSize: 12)
             control.setAccessibilityLabel(label)
@@ -41,7 +42,7 @@ final class HistoryFilters: NSView {
     @objc private func updateSources() {
         let value = source.selectedItem?.representedObject as? String
         source.removeAllItems()
-        source.addItem(withTitle: "全部来源")
+        source.addItem(withTitle: L("全部来源"))
         for (id, name) in loadSources?() ?? [] {
             let item = NSMenuItem(title: name, action: nil, keyEquivalent: "")
             item.representedObject = id

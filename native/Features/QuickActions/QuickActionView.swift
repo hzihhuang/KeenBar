@@ -13,8 +13,8 @@ struct QuickActionView: View {
         VStack(spacing: 0) {
             if let source = model.source {
                 if model.matches.isEmpty {
-                    ContentUnavailableView("没有匹配的操作", systemImage: "magnifyingglass",
-                        description: Text("试试其他关键词，或清空搜索框查看可用操作。"))
+                    ContentUnavailableView(L("没有匹配的操作"), systemImage: "magnifyingglass",
+                        description: Text(L("试试其他关键词，或清空搜索框查看可用操作。")))
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                 } else {
                     HStack(alignment: .top, spacing: 12) {
@@ -29,7 +29,7 @@ struct QuickActionView: View {
             } else if let failure = model.failure {
                 unavailable(failure)
             } else {
-                ProgressView("正在读取内容…").controlSize(.small)
+                ProgressView(L("正在读取内容…")).controlSize(.small)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
@@ -64,7 +64,8 @@ struct QuickActionView: View {
                             HStack(spacing: 10) {
                                 Image(systemName: action.icon).font(.system(size: 14, weight: .medium))
                                     .foregroundStyle(selected ? violet : Color(nsColor: .detailInk)).frame(width: 20)
-                                Text(action.rawValue).font(.system(size: 13, weight: selected ? .semibold : .medium))
+                                Text(action.title).font(.system(size: 13, weight: selected ? .semibold : .medium))
+                                    .lineLimit(1).minimumScaleFactor(0.85)
                                 Spacer()
                                 if selected {
                                     Image(systemName: "chevron.right").font(.system(size: 10, weight: .bold))
@@ -101,16 +102,16 @@ struct QuickActionView: View {
     private func preview(_ source: QuickSource) -> some View {
         VStack(spacing: 0) {
             HStack {
-                Text(original ? "原始内容" : model.operation.rawValue).font(.system(size: 13.5, weight: .semibold))
+                Text(original ? L("原始内容") : model.operation.title).font(.system(size: 13.5, weight: .semibold))
                 Spacer()
                 if !original, model.result?.usable == true, model.operation.allowsPaste {
                     Button { model.copy(keepOpen: true) } label: {
-                        Label("复制", systemImage: "doc.on.doc").font(.caption).foregroundStyle(violet)
-                    }.buttonStyle(.plain).help("复制当前结果并继续处理")
+                        Label(L("复制"), systemImage: "doc.on.doc").font(.caption).foregroundStyle(violet)
+                    }.buttonStyle(.plain).help(L("复制当前结果并继续处理"))
                 }
                 if model.operation.allowsPaste && ![.plain, .image].contains(model.operation) {
                     Button { original.toggle() } label: {
-                        Label(original ? "查看结果" : "查看原文", systemImage: "arrow.left.arrow.right")
+                        Label(original ? L("查看结果") : L("查看原文"), systemImage: "arrow.left.arrow.right")
                             .font(.system(size: 11.5, weight: .medium)).foregroundStyle(violet)
                     }.buttonStyle(.plain)
                 }
@@ -118,16 +119,16 @@ struct QuickActionView: View {
             Divider().opacity(0.55)
             if !original && model.operation == .compare {
                 HStack {
-                    Text("对比").font(.caption).foregroundStyle(.secondary)
+                    Text(L("对比")).font(.caption).foregroundStyle(.secondary)
                     if model.candidates.isEmpty {
-                        Text("暂无其他文本").font(.caption).foregroundStyle(.secondary)
+                        Text(L("暂无其他文本")).font(.caption).foregroundStyle(.secondary)
                     } else {
                         Menu {
                             ForEach(model.candidates, id: \.id) { item in
                                 Button(String(item.title.prefix(48))) { model.compareWith(item.id) }
                             }
                         } label: {
-                            Text(model.candidates.first(where: { $0.id == model.compareID })?.title ?? "选择文本")
+                            Text(model.candidates.first(where: { $0.id == model.compareID })?.title ?? L("选择文本"))
                                 .lineLimit(1).truncationMode(.tail)
                         }.fixedSize(horizontal: false, vertical: true)
                     }
@@ -143,13 +144,13 @@ struct QuickActionView: View {
                     case .picture(let image):
                         if model.operation == .compress, let input = source.image {
                             HStack(spacing: 0) {
-                                VStack { Text("原图").font(.caption); picture(input) }
+                                VStack { Text(L("原图")).font(.caption); picture(input) }
                                 Divider()
-                                VStack { Text("压缩后").font(.caption); picture(image) }
+                                VStack { Text(L("压缩后")).font(.caption); picture(image) }
                             }.padding(.top, 8)
                         } else { picture(image) }
                     case .text(let value):
-                        if value.isEmpty { notice("处理结果为空") }
+                        if value.isEmpty { notice(L("处理结果为空")) }
                         else { text(value, diff: model.operation == .compare) }
                     case .problem(let reason): notice(reason)
                     }
@@ -158,7 +159,7 @@ struct QuickActionView: View {
             .animation(reduceMotion ? nil : .easeOut(duration: 0.16), value: original)
             if !original, model.operation == .compress {
                 HStack {
-                    Text("JPEG 质量")
+                    Text(L("JPEG 质量"))
                     Slider(value: Binding(get: { Double(model.quality) }, set: {
                         model.quality = Int($0)
                         model.choose(.compress)
@@ -201,20 +202,20 @@ struct QuickActionView: View {
         var items = [BarAction]()
         let enabled = model.result?.usable == true
         if model.canContinue {
-            items.append(BarAction("继续处理", "Tab") { model.advance() })
+            items.append(BarAction(L("继续处理"), "Tab") { model.advance() })
         }
         if case .picture = model.result, model.operation.allowsPaste {
             if model.operation == .qr || model.operation == .image {
-                items.append(BarAction("另存为…", enabled: enabled) { model.save() })
+                items.append(BarAction(L("另存为…"), enabled: enabled) { model.save() })
             } else {
-                items.append(BarAction("复制图片", enabled: enabled) { model.copy() })
+                items.append(BarAction(L("复制图片"), enabled: enabled) { model.copy() })
             }
         }
         if let name = model.destination, model.operation.allowsPaste {
-            items.append(BarAction("粘贴到 " + name, "⌘↵", enabled: enabled) { model.paste() })
+            items.append(BarAction(L("粘贴到 ") + name, "⌘↵", enabled: enabled) { model.paste() })
         }
         items.append(BarAction(model.operation.primaryTitle, "↵", enabled: enabled) { model.run() })
-        let hint = model.stepCount > 0 ? "Esc 返回上一步" : model.canReturn ? "↑ ↓ 选择    Esc 返回" : "↑ ↓ 选择    Esc 关闭"
+        let hint = model.stepCount > 0 ? L("Esc 返回上一步") : model.canReturn ? L("↑ ↓ 选择    Esc 返回") : L("↑ ↓ 选择    Esc 关闭")
         return PaletteBar(status: model.message.isEmpty ? hint : model.message,
                           icon: model.message.isEmpty && model.operation.allowsPaste ? model.destinationIcon : nil,
                           emphasized: !model.message.isEmpty, actions: items).frame(height: 45)
@@ -225,21 +226,21 @@ struct QuickActionView: View {
             Image(systemName: failure == .permission ? "hand.raised" : "selection.pin.in.out")
                 .font(.system(size: 30)).foregroundStyle(violet)
                 .frame(width: 72, height: 72).background(violet.opacity(0.1), in: Circle())
-            let clipboard = model.origin == "系统剪贴板"
-            let screenshot = model.origin == "截图历史"
-            Text(screenshot ? "无法读取截图" : clipboard ? "没有可用的剪贴板内容" : failure == .permission ? "需要辅助功能权限" : "没有读取到选中内容")
+            let clipboard = model.origin == L("系统剪贴板")
+            let screenshot = model.origin == L("截图历史")
+            Text(screenshot ? L("无法读取截图") : clipboard ? L("没有可用的剪贴板内容") : failure == .permission ? L("需要辅助功能权限") : L("没有读取到选中内容"))
                 .font(.title3.bold())
-            Text(screenshot ? "这张截图可能已过期，请返回重新选择。" : clipboard ? "请先复制文本、链接、图片或文件。" : failure.rawValue).foregroundStyle(.secondary)
+            Text(screenshot ? L("这张截图可能已过期，请返回重新选择。") : clipboard ? L("请先复制文本、链接、图片或文件。") : L(failure.rawValue)).foregroundStyle(.secondary)
             HStack {
-                Button(model.canReturn ? "返回" : "关闭") { model.dismiss(returning: true) }
+                Button(model.canReturn ? L("返回") : L("关闭")) { model.dismiss(returning: true) }
                 if failure == .permission {
-                    Button("前往授权") {
+                    Button(L("前往授权")) {
                         model.dismiss()
                         model.app.authorizeActions()
                     }.buttonStyle(.borderedProminent)
                 }
                 if !clipboard && !screenshot {
-                    Button("使用剪贴板内容") { model.openClipboard() }
+                    Button(L("使用剪贴板内容")) { model.openClipboard() }
                 }
             }.padding(.top, 6)
         }.frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -262,7 +263,7 @@ struct ResultTextPreview: View {
                     Text(verbatim: visible).textSelection(.enabled)
                 }
                 if clipped {
-                    Text("只预览部分内容，复制和粘贴会使用完整结果。").font(.caption).foregroundStyle(.secondary)
+                    Text(L("只预览部分内容，复制和粘贴会使用完整结果。")).font(.caption).foregroundStyle(.secondary)
                 }
             }
             .onDrag { NSItemProvider(object: value as NSString) }

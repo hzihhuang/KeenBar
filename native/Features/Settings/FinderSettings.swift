@@ -27,7 +27,7 @@ struct FinderSettings: View {
 
     private func selectTerminal(_ url: URL) {
         guard let bundle = Bundle(url: url), let id = bundle.bundleIdentifier, bundle.executableURL != nil else {
-            app.changed("无法使用这个应用，请重新选择终端。")
+            app.changed(L("无法使用这个应用，请重新选择终端。"))
             return
         }
         let title = url.deletingPathExtension().lastPathComponent
@@ -39,7 +39,7 @@ struct FinderSettings: View {
         let picker = NSOpenPanel()
         picker.allowedContentTypes = [.applicationBundle]
         picker.directoryURL = URL(fileURLWithPath: "/Applications")
-        picker.prompt = "选择终端"
+        picker.prompt = L("选择终端")
         picker.beginSheetModal(for: window) { response in
             if response == .OK, let url = picker.url { selectTerminal(url) }
         }
@@ -52,7 +52,7 @@ struct FinderSettings: View {
             FinderActions.validName(value),
             !options.templates.contains(where: { $0.fileExtension.lowercased() == value.lowercased() })
         else {
-            app.changed("请填写有效且未添加过的扩展名。")
+            app.changed(L("请填写有效且未添加过的扩展名。"))
             return
         }
         update { $0.templates.append(FinderTemplate(id: UUID().uuidString, fileExtension: value)) }
@@ -64,7 +64,7 @@ struct FinderSettings: View {
 
     private func handle(_ name: String) -> some View {
         Image(systemName: "line.3.horizontal").foregroundStyle(.secondary).padding(8)
-            .contentShape(Rectangle()).draggable(name).help("拖动以排序")
+            .contentShape(Rectangle()).draggable(name).help(L("拖动以排序"))
     }
 
     @ViewBuilder private func action(_ operation: FinderOperation) -> some View {
@@ -72,23 +72,23 @@ struct FinderSettings: View {
             handle("menu-" + operation.rawValue)
             switch operation {
             case .create:
-                Text("新建文件")
+                Text(L("新建文件"))
                 Spacer()
-                Toggle("新建文件", isOn: toggle(\.create)).labelsHidden()
+                Toggle(L("新建文件"), isOn: toggle(\.create)).labelsHidden()
             case .copy:
                 VStack(alignment: .leading) {
-                    Text("拷贝文件位置")
-                    Text("Git 项目内优先拷贝相对路径").font(.caption).foregroundStyle(.secondary)
+                    Text(L("拷贝文件位置"))
+                    Text(L("Git 项目内优先拷贝相对路径")).font(.caption).foregroundStyle(.secondary)
                 }
                 Spacer()
-                Toggle("拷贝文件位置", isOn: toggle(\.copyPath)).labelsHidden()
+                Toggle(L("拷贝文件位置"), isOn: toggle(\.copyPath)).labelsHidden()
             case .terminal:
-                Text("打开终端")
+                Text(L("打开终端"))
                 Spacer()
                 if options.terminal.bundleID != FinderTerminal.system.bundleID {
-                    Button("恢复系统终端") { update { $0.terminal = .system } }
+                    Button(L("恢复系统终端")) { update { $0.terminal = .system } }
                 }
-                Button("搜索应用") { pickingTerminal = true }
+                Button(L("搜索应用")) { pickingTerminal = true }
                     .popover(isPresented: $pickingTerminal) {
                         InstalledAppPicker(app: app) { item in
                             pickingTerminal = false
@@ -102,12 +102,12 @@ struct FinderSettings: View {
                         }
                         Text(
                             options.terminal.bundleID == FinderTerminal.system.bundleID
-                                ? "系统终端" : options.terminal.title
+                                ? L("系统终端") : options.terminal.title
                         )
                         .lineLimit(1)
                     }
-                }.help("从文件夹选择其他应用")
-                Toggle("打开终端", isOn: toggle(\.openTerminal)).labelsHidden()
+                }.help(L("从文件夹选择其他应用"))
+                Toggle(L("打开终端"), isOn: toggle(\.openTerminal)).labelsHidden()
             }
         }.frame(minHeight: 48).padding(.horizontal, 10).contentShape(Rectangle())
             .dropDestination(for: String.self) { payload, _ in
@@ -129,14 +129,14 @@ struct FinderSettings: View {
             Button {
                 guard let window = app.window else { return }
                 app.confirmDestructiveAction(
-                    in: window, title: "删除「\(item.title)」模板？",
-                    detail: "将从「新建文件」菜单中移除这个模板。", button: "删除"
+                    in: window, title: L("删除「%@」模板？", item.title),
+                    detail: L("将从「新建文件」菜单中移除这个模板。"), button: L("删除")
                 ) { ok in
                     if ok { update { $0.templates.removeAll { $0.id == item.id } } }
                 }
             } label: {
-                Image(systemName: "trash")
-            }.buttonStyle(.plain).help("删除模板")
+                Image(systemName: "trash").settingsFocus(cornerRadius: 4)
+            }.buttonStyle(.plain).help(L("删除模板"))
         }.frame(minHeight: 44).padding(.horizontal, 10).contentShape(Rectangle())
             .dropDestination(for: String.self) { payload, _ in
                 guard let key = payload.first, let from = options.templates.firstIndex(where: { $0.id == key }),
@@ -152,32 +152,32 @@ struct FinderSettings: View {
 
     var body: some View {
         PermissionCard(
-            app: app, title: "Finder 扩展", granted: !app.testing && FIFinderSyncController.isExtensionEnabled,
-            hint: "在管理扩展中启用「启览 · 右键工具」。", reveal: false
+            app: app, title: L("Finder 扩展"), granted: !app.testing && FIFinderSyncController.isExtensionEnabled,
+            hint: L("在管理扩展中启用「启览 · 右键工具」。"), reveal: false
         ) { FinderActions.showExtensionSettings() }
         Group {
-            SettingsCard("菜单项目") {
+            SettingsCard(L("菜单项目")) {
                 ForEach(order, id: \.rawValue) { item in
                     if item != order.first { Divider() }
                     action(item)
                 }
             }
-            SettingsCard("文件模板") {
+            SettingsCard(L("文件模板")) {
                 ForEach(options.templates, id: \.id) { item in
                     template(item)
                     Divider()
                 }
                 HStack {
                     if adding {
-                        TextField("文件扩展名，例如 .tsx", text: $draft).onSubmit(add)
-                        Button("取消") {
+                        TextField(L("文件扩展名，例如 .tsx"), text: $draft).onSubmit(add)
+                        Button(L("取消")) {
                             adding = false
                             draft = ""
                             app.changed()
                         }
-                        Button("添加模板", action: add)
+                        Button(L("添加模板"), action: add)
                     } else {
-                        Button("＋ 添加模板") { adding = true }
+                        Button(L("＋ 添加模板")) { adding = true }
                     }
                 }.padding(12)
             }

@@ -48,7 +48,7 @@ struct Shortcut: Codable, Equatable {
 
     var label: String {
         [(controlKey, "⌃"), (optionKey, "⌥"), (shiftKey, "⇧"), (cmdKey, "⌘")]
-            .compactMap { modifiers & UInt32($0.0) != 0 ? $0.1 : nil }.joined() + key
+            .compactMap { modifiers & UInt32($0.0) != 0 ? $0.1 : nil }.joined() + (code == Self.keys["Space"] ? L("空格") : key)
     }
 
     func matches(_ event: NSEvent) -> Bool {

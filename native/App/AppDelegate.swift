@@ -27,6 +27,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, Obse
         database = db
         let settings = try SettingsStore(db)
         defaults = settings
+        AppLanguage.current = AppLanguage(rawValue: settings.string(forKey: "language") ?? "") ?? .chinese
         func limit(_ key: String) -> Int {
             let value = settings.integer(forKey: key + "HistoryCapacityMB")
             return HistoryCapacity.isValid(value) ? value : HistoryCapacity.defaultMB
@@ -96,14 +97,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, Obse
     var apps = [InstalledApp]()
     var opening = Set<String>()
     var status: NSStatusItem!
+    lazy var menuBar = MenuBarController(app: self)
     var window: NSWindow?
     var poller: Timer?
     var expirationTimer: Timer?
     var localClickMonitor: Any?
     var globalClickMonitor: Any?
     var clipboardWindow: NSWindow?
-    let settingsFrameKey = "settingsWindowFrame"
-    let paletteFrameKey = "clipboardWindowFrame"
+    var settingsFrameKey: String { interfaceSize.frameKey("settingsWindowFrame") }
+    var paletteFrameKey: String { interfaceSize.frameKey("clipboardWindowFrame") }
     var clipboardOpening = false
     var screenshotEnabled: Bool { defaults.object(forKey: "screenshotEnabled") as? Bool ?? true }
     var screenshotRetentionDays: Int {
@@ -145,7 +147,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, Obse
     }
 
     @objc func storageFailed() {
-        notice = "部分数据未能写入，请检查磁盘空间与目录权限。"
+        notice = L("部分数据未能写入，请检查磁盘空间与目录权限。")
         status?.button?.toolTip = notice
         refreshViews()
     }
@@ -176,7 +178,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, Obse
         if let data = defaults.data(forKey: "bindings"),
             let saved = try? JSONDecoder().decode([String: Shortcut].self, from: data)
         {
-            bindings = saved
+            // Older v1.1 builds saved status-item bindings alongside application shortcuts.
+            bindings = saved.filter { !MenuBarController.retiredCommand($0.key) }
+            if bindings.count != saved.count { save() }
         }
         if !testing, bindings["#launcher"] == nil, !defaults.bool(forKey: "launcherShortcutCleared"),
             let shortcut = Shortcut(["code": "Space", "command": true]), !bindings.values.contains(shortcut)
@@ -225,10 +229,26 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, Obse
                 try FinderActions.publish(try finderOptions())
                 finderInbox = FinderActions.observeRequests()
             } catch {
-                notice = "右键工具初始化失败。" + error.localizedDescription
+                notice = L("右键工具初始化失败。") + error.localizedDescription
             }
         }
-        if testing { runUITests() } else if CommandLine.arguments.contains("--show-settings") { show("settings") }
+        if testing { runUITests() }
+        else if CommandLine.arguments.contains("--check-menu-movement") {
+            Task { @MainActor in
+                let report = AppStorage.applicationSupport.appendingPathComponent("menu-move-diagnostic.txt")
+                if CommandLine.arguments.contains("--check-menu-peer") {
+                    await menuBar.withTemporaryShelf { session in
+                        await MenuBarDiagnostic.checkPeer(controller: session, report: report)
+                    }
+                } else {
+                    await MenuBarDiagnostic.check(report: report)
+                }
+                menuBar.finishMovementCheck()
+                if CommandLine.arguments.contains("--show-menu-settings") { show("menuSettings") }
+            }
+        }
+        else if CommandLine.arguments.contains("--show-menu-settings") { show("menuSettings") }
+        else if CommandLine.arguments.contains("--show-settings") { show("settings") }
     }
 
     private func scheduleExpiration() {
@@ -291,6 +311,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, Obse
     }
 
     func applicationWillTerminate(_ notification: Notification) {
+        menuBar.stop(terminating: true)
         actions.dismiss()
         if let snippetMonitor { NSEvent.removeMonitor(snippetMonitor) }
         screenshotTools.disable()
@@ -306,9 +327,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, Obse
 
     func applicationDidChangeScreenParameters(_ notification: Notification) {
         screenshotTools.cancel()
+        menuBar.screenChanged()
     }
 
     func applicationDidBecomeActive(_ notification: Notification) {
+        if section == .menuBar { menuBar.refreshIfNeeded() }
         objectWillChange.send()
     }
 
@@ -321,6 +344,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, Obse
 @main struct Qilan {
     static func main() {
         let app = NSApplication.shared
+        if CommandLine.arguments.contains("--menu-probe-child") {
+            MenuBarDiagnostic.runPeer(app)
+            return
+        }
         let testing = CommandLine.arguments.contains("--ui-test")
         let root =
             testing
@@ -337,7 +364,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, Obse
                 exit(1)
             }
             let alert = NSAlert(error: error)
-            alert.messageText = "无法打开启览"
+            alert.messageText = L("无法打开启览")
             alert.informativeText = error.localizedDescription
             alert.runModal()
         }

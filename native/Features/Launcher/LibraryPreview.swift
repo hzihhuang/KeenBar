@@ -92,7 +92,7 @@ struct LibraryPreview: View {
         if let color {
             color.color
         } else if failedID == id {
-            Text("这张截图已不可用").foregroundStyle(.secondary)
+            Text(L("这张截图已不可用")).foregroundStyle(.secondary)
         } else if let image = loaded?.id == id ? loaded?.image : thumbnail {
             Image(decorative: image, scale: 1).resizable().scaledToFit()
         } else if shown {

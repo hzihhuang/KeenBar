@@ -14,24 +14,24 @@ struct DeveloperToolView: View {
                 Badge(symbol: tool.symbol, color: .indigo, size: 28)
                 Text(tool.title).font(.system(size: 14, weight: .semibold))
                 if tool.acceptsText {
-                    Text(model.request.automatic ? "自动识别" : model.request.usesClipboard ? "剪贴板" : "直接输入")
+                    Text(model.request.automatic ? L("自动识别") : model.request.usesClipboard ? L("剪贴板") : L("直接输入"))
                         .font(.caption).foregroundStyle(tint).padding(.horizontal, 8).padding(.vertical, 3)
                         .background(tint.opacity(0.09), in: Capsule())
                 }
                 Spacer()
                 if tool == .uuid {
-                    Button { model.regenerate() } label: { Label("再生成", systemImage: "arrow.clockwise") }
+                    Button { model.regenerate() } label: { Label(L("再生成"), systemImage: "arrow.clockwise") }
                         .buttonStyle(.borderless).foregroundStyle(tint)
                 }
                 if tool == .color {
                     if model.color != nil {
-                        Text("点击色值复制，或用 ↑ ↓ 选择后按回车").font(.callout).foregroundStyle(.secondary)
+                        Text(L("点击色值复制，或用 ↑ ↓ 选择后按回车")).font(.callout).foregroundStyle(.secondary)
                     } else {
-                        Button("试用示例") { model.tryExample() }.controlSize(.small)
+                        Button(L("试用示例")) { model.tryExample() }.controlSize(.small)
                     }
                 } else if !model.options.isEmpty {
                     let options = model.options
-                    Picker("结果格式", selection: Binding(get: { model.mode }, set: { model.setMode($0) })) {
+                    Picker(L("结果格式"), selection: Binding(get: { model.mode }, set: { model.setMode($0) })) {
                         ForEach(options.indices, id: \.self) { i in Text(options[i]).tag(i) }
                     }
                     .pickerStyle(.segmented).labelsHidden().fixedSize()
@@ -50,16 +50,16 @@ struct DeveloperToolView: View {
                     historyMenu(left: true)
                     Button { model.choose(model.right, onLeft: true) } label: {
                         Image(systemName: "arrow.left.arrow.right").foregroundStyle(tint)
-                    }.buttonStyle(.plain).help("交换新旧文本")
+                    }.buttonStyle(.plain).help(L("交换新旧文本"))
                     historyMenu(left: false)
                 }.padding(.horizontal, 16).padding(.top, 12)
             }
             if tool == .base64, model.mode == 2, let decoded = model.decodedBase64 {
                 VStack(alignment: .leading, spacing: 5) {
-                    Text("1   Base64 解码").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+                    Text(L("1   Base64 解码")).font(.caption.weight(.semibold)).foregroundStyle(.secondary)
                     Text(verbatim: String(decoded.prefix(220))).font(.system(size: 12, design: .monospaced))
                         .textSelection(.enabled).lineLimit(2).truncationMode(.middle)
-                    Text("2   URL 解码 · 回车复制下方结果").font(.caption.weight(.semibold)).foregroundStyle(tint)
+                    Text(L("2   URL 解码 · 回车复制下方结果")).font(.caption.weight(.semibold)).foregroundStyle(tint)
                         .padding(.top, 5)
                 }.frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 16).padding(.top, 12)
             }
@@ -78,26 +78,26 @@ struct DeveloperToolView: View {
                     .fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 0)
                 if model.link != nil {
-                    Button("打开网页") { model.open() }
-                    if tool != .url { Button("解析参数") { model.parameters() } }
+                    Button(L("打开网页")) { model.open() }
+                    if tool != .url { Button(L("解析参数")) { model.parameters() } }
                 }
                 if tool == .path {
-                    Button("打开") { model.open() }
-                    Button("访达中显示") { model.open(reveal: true) }
+                    Button(L("打开")) { model.open() }
+                    Button(L("访达中显示")) { model.open(reveal: true) }
                 }
                 if !model.input.isEmpty && (tool == .qr || tool == .url) {
-                    Button(tool == .url ? "生成二维码" : "URL 编解码") {
+                    Button(tool == .url ? L("生成二维码") : L("URL 编解码")) {
                         model.switchTool(tool == .url ? .qr : .url)
                     }
                 }
-                Button("试用示例") { model.tryExample() }.help(tool.demo)
+                Button(L("试用示例")) { model.tryExample() }.help(tool.demo)
             }.controlSize(.small)
             if model.request.usesClipboard, !model.input.isEmpty {
-                Text(verbatim: "原文   " + String(model.input.prefix(150)).replacingOccurrences(of: "\n", with: " "))
+                Text(verbatim: L("原文   ") + String(model.input.prefix(150)).replacingOccurrences(of: "\n", with: " "))
                     .font(.system(.caption, design: .monospaced)).foregroundStyle(.secondary)
                     .lineLimit(1).truncationMode(.tail)
             } else if !model.request.automatic {
-                Text(verbatim: "示例   " + tool.demo).font(.system(.caption, design: .monospaced)).foregroundStyle(tint)
+                Text(verbatim: L("示例   ") + tool.demo).font(.system(.caption, design: .monospaced)).foregroundStyle(tint)
             }
         }
         .padding(.horizontal, 16).padding(.vertical, 9)
@@ -105,7 +105,7 @@ struct DeveloperToolView: View {
     }
 
     private func diffEditor(old: Bool) -> some View {
-        let title = old ? "旧文本" : "新文本"
+        let title = old ? L("旧文本") : L("新文本")
         return VStack(alignment: .leading, spacing: 4) {
             Text(title).font(.caption.weight(.medium)).foregroundStyle(old ? Color.red : Color.green)
             TextEditor(text: Binding(get: { old ? model.oldText : model.newText },
@@ -123,14 +123,14 @@ struct DeveloperToolView: View {
     private func historyMenu(left: Bool) -> some View {
         let index = left ? model.left : model.right
         return HStack(spacing: 6) {
-            Text(left ? "旧" : "新").font(.caption.bold()).foregroundStyle(left ? Color.red : Color.green)
+            Text(left ? L("旧") : L("新")).font(.caption.bold()).foregroundStyle(left ? Color.red : Color.green)
             Menu {
                 ForEach(model.candidates.indices, id: \.self) { i in
                     let entry = model.candidates[i]
                     Button {
                         model.choose(i, onLeft: left)
                     } label: {
-                        Text(verbatim: entry.time.formatted(date: .abbreviated, time: .shortened) + "   " +
+                        Text(verbatim: entry.time.formatted(.dateTime.locale(AppLanguage.current.locale).year().month().day().hour().minute()) + "   " +
                              String(entry.title.prefix(44)).replacingOccurrences(of: "\n", with: " "))
                     }
                 }
@@ -190,7 +190,7 @@ struct DeveloperToolView: View {
                         }
                         .contentShape(Rectangle())
                     }
-                    .buttonStyle(.plain).help("复制 " + value)
+                    .buttonStyle(.plain).help(L("复制 ") + value)
                     .onDrag { NSItemProvider(object: value as NSString) }
                 }
             }.layoutPriority(1)
@@ -220,7 +220,7 @@ struct DeveloperToolView: View {
                 VStack(spacing: 12) {
                     colorPreview(color)
                     HStack(spacing: 10) {
-                        Text("不透明度")
+                        Text(L("不透明度"))
                         Slider(value: Binding(get: { color.alpha ?? 1 }, set: model.changeAlpha), in: 0...1, step: 0.01)
                             .frame(maxWidth: 140)
                         Text((color.alpha ?? 1).formatted(.percent.precision(.fractionLength(0)))).monospacedDigit()
@@ -228,8 +228,8 @@ struct DeveloperToolView: View {
                         let start = Color(.sRGB, red: color.red, green: color.green, blue: color.blue, opacity: color.alpha ?? 1)
                         LinearGradient(colors: [start, gradientEnd], startPoint: .leading, endPoint: .trailing)
                             .frame(width: 72, height: 20).clipShape(Capsule())
-                        ColorPicker("终点", selection: $gradientEnd, supportsOpacity: false).labelsHidden()
-                        Button("复制渐变 CSS") { model.copyGradient(to: gradientEnd) }
+                        ColorPicker(L("终点"), selection: $gradientEnd, supportsOpacity: false).labelsHidden()
+                        Button(L("复制渐变 CSS")) { model.copyGradient(to: gradientEnd) }
                     }.controlSize(.small).padding(.horizontal, 20).frame(maxWidth: 740)
                 }
             } else if tool == .time || tool == .timestamp || tool == .uuid {
@@ -244,8 +244,8 @@ struct DeveloperToolView: View {
                              + "   ·   " + TimeZone.current.identifier)
                             .monospacedDigit().foregroundStyle(.secondary)
                     } else if tool == .timestamp {
-                        let unit = model.input.count == 13 ? "毫秒" : "秒"
-                        Text("Unix 时间戳（\(unit)）   ·   " + (model.mode == 0 ? TimeZone.current.identifier : "UTC"))
+                        let unit = model.input.count == 13 ? L("毫秒") : L("秒")
+                        Text(L("Unix 时间戳（%@）   ·   ", unit) + (model.mode == 0 ? TimeZone.current.identifier : "UTC"))
                             .foregroundStyle(.secondary)
                     }
                 }.padding(.horizontal, 18)
@@ -262,7 +262,7 @@ struct DeveloperToolSettings: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("点击示例即可试用。在搜索框输入文字后按 ⌘B 可编码为 Base64。直接粘贴 Base64、JSON、网页链接或颜色值可自动识别。")
+            Text(L("点击示例即可试用。在搜索框输入文字后按 ⌘B 可编码为 Base64。直接粘贴 Base64、JSON、网页链接或颜色值可自动识别。"))
                 .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 173), spacing: 8)], spacing: 8) {
                 ForEach(DeveloperTool.allCases, id: \.self) { tool in
@@ -282,11 +282,12 @@ struct DeveloperToolSettings: View {
                         .padding(8).frame(maxWidth: .infinity, alignment: .leading)
                         .background(Color(nsColor: .paper).opacity(0.85), in: RoundedRectangle(cornerRadius: 8))
                         .contentShape(Rectangle())
+                        .settingsFocus()
                     }
                     .buttonStyle(.plain).help(tool.instruction)
                 }
             }
-            Text("只输入 json、base64、url 或 qr 时会读取当前剪贴板。在指令后加空格再输入内容，可直接处理这段文字。diff 支持手动粘贴或从历史中选择两条文本。")
+            Text(L("只输入 json、base64、url 或 qr 时会读取当前剪贴板。在指令后加空格再输入内容，可直接处理这段文字。diff 支持手动粘贴或从历史中选择两条文本。"))
                 .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
         }.padding(12)
     }

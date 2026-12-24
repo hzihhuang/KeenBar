@@ -30,6 +30,21 @@ final class ClipboardHistory {
         let file: URL?
         let containsMedia: Bool?
 
+        // Localize generated labels without rewriting the stored clipboard contents.
+        var displayTitle: String {
+            if let file, text.contains("\n"), title.hasPrefix(file.lastPathComponent + " 等 ") {
+                return file.lastPathComponent + L(" 等 %ld 个文件", text.split(separator: "\n").count)
+            }
+            if file == nil, (kind == .image && title == "图片") || (kind == .video && title == "视频") {
+                return L(title)
+            }
+            return title
+        }
+
+        var displaySource: String? {
+            sourceBundleID == Bundle.main.bundleIdentifier && source == "截图与贴图" ? L("截图与贴图") : source
+        }
+
         var record: Record { Record(id: id, time: time, kind: kind) }
         var hasLongText: Bool { archivedTextBytes != nil || (kind == .text && text.utf8.count > 1024) }
 
@@ -150,7 +165,11 @@ final class ClipboardHistory {
         for record in records {
             if let key = identities[record.id] { names[key.source] = key.name }
         }
-        return names.map { (id: $0.key, name: $0.value) }.sorted {
+        return names.map { id, name in
+            let generated = (id.isEmpty && name == "未知来源") ||
+                (id == Bundle.main.bundleIdentifier && name == "截图与贴图")
+            return (id: id, name: generated ? L(name) : name)
+        }.sorted {
             $0.name.localizedStandardCompare($1.name) == .orderedAscending
         }
     }

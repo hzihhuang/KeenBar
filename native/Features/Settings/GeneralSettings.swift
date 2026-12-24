@@ -25,11 +25,11 @@ struct GeneralSettings: View {
     private func size(_ value: Int64) -> String { ByteCountFormatter.string(fromByteCount: value, countStyle: .file) }
 
     private func clear(_ name: String, _ key: String) -> some View {
-        OptionRow("清除" + name, icon: key == "clipboard" ? "doc.on.clipboard" : "viewfinder") {
-            Button("清除") {
+        OptionRow(L("清除%@", name), icon: key == "clipboard" ? "doc.on.clipboard" : "viewfinder") {
+            Button(L("清除")) {
                 guard let window = app.window else { return }
-                let detail = key == "clipboard" ? "同时清除所有收藏记录。" : "已保存到其他文件夹的截图将保留。"
-                app.confirmDestructiveAction(in: window, title: "清除\(name)？", detail: detail, button: "清除") { ok in
+                let detail = key == "clipboard" ? L("同时清除所有收藏记录。") : L("已保存到其他文件夹的截图将保留。")
+                app.confirmDestructiveAction(in: window, title: L("清除%@？", name), detail: detail, button: L("清除")) { ok in
                     guard ok else { return }
                     clearing = true
                     app.clearStoredHistory(key) { _, error in
@@ -43,9 +43,9 @@ struct GeneralSettings: View {
     }
 
     private var storage: some View {
-        SettingsCard("存储") {
-            OptionRow("总占用 " + (usage.map { size($0.total) } ?? "—"), icon: "externaldrive") {
-                Button(loading ? "读取中…" : "刷新", action: refresh).disabled(loading)
+        SettingsCard(L("存储")) {
+            OptionRow(L("总占用 ") + (usage.map { size($0.total) } ?? "—"), icon: "externaldrive") {
+                Button(loading ? L("读取中…") : L("刷新"), action: refresh).disabled(loading)
             }
             Divider()
             if let usage {
@@ -60,12 +60,12 @@ struct GeneralSettings: View {
                 }.padding(12)
                 Divider()
             }
-            clear("剪贴板历史", "clipboard")
+            clear(L("剪贴板历史"), "clipboard")
             Divider()
-            clear("截图与贴图历史", "screenshots")
+            clear(L("截图与贴图历史"), "screenshots")
             Divider()
-            OptionRow("卸载启览", "将当前应用和本机数据移到废纸篓。", icon: "exclamationmark.circle") {
-                Button("卸载", role: .destructive) {
+            OptionRow(L("卸载启览"), L("将当前应用和本机数据移到废纸篓。"), icon: "exclamationmark.circle") {
+                Button(L("卸载"), role: .destructive) {
                     guard let window = app.window else { return }
                     app.confirmUninstall(from: window) { _, error in if let error { app.changed(error) } }
                 }.disabled(clearing || app.testing)
@@ -81,22 +81,22 @@ struct GeneralSettings: View {
     }
 
     var body: some View {
-        SettingsCard("启动") {
+        SettingsCard(L("启动")) {
             let login = app.loginStatus
-            OptionRow("登录时启动", login == "approval" ? "请在系统设置中允许登录项。" : "登录 Mac 后在菜单栏后台运行，不打开设置窗口。", icon: "power") {
-                if login == "approval" { Button("打开登录项") { SMAppService.openSystemSettingsLoginItems() } }
+            OptionRow(L("登录时启动"), login == "approval" ? L("请在系统设置中允许登录项。") : L("登录 Mac 后在菜单栏后台运行，不打开设置窗口。"), icon: "power") {
+                if login == "approval" { Button(L("打开登录项")) { SMAppService.openSystemSettingsLoginItems() } }
                 Toggle(
-                    "登录时启动",
+                    L("登录时启动"),
                     isOn: Binding(
                         get: { login == "on" || login == "approval" },
                         set: { app.changed(app.setLoginItem($0) ?? "") })
                 ).labelsHidden().toggleStyle(.switch)
             }
         }
-        SettingsCard("显示") {
-            OptionRow("外观", "设置和剪贴板历史使用同一套外观。", icon: "sun.max") {
+        SettingsCard(L("显示")) {
+            OptionRow(L("外观"), L("设置和剪贴板历史使用同一套外观。"), icon: "sun.max") {
                 Picker(
-                    "外观",
+                    L("外观"),
                     selection: Binding(
                         get: { app.theme },
                         set: { value in
@@ -105,11 +105,13 @@ struct GeneralSettings: View {
                             app.clipboardWindow?.appearance = value.appearance
                         })
                 ) {
-                    Text("跟随系统").tag(AppDelegate.Theme.system)
-                    Text("浅色").tag(AppDelegate.Theme.light)
-                    Text("深色").tag(AppDelegate.Theme.dark)
+                    Text(L("跟随系统")).tag(AppDelegate.Theme.system)
+                    Text(L("浅色")).tag(AppDelegate.Theme.light)
+                    Text(L("深色")).tag(AppDelegate.Theme.dark)
                 }.labelsHidden().frame(width: 115)
             }
+            Divider()
+            InterfaceControls(app: app)
         }
         storage
     }
@@ -129,22 +131,24 @@ struct InstalledAppPicker: View {
                 })
         }
         VStack {
-            TextField("搜索应用", text: $query).autocorrectionDisabled()
+            TextField(L("搜索应用"), text: $query).autocorrectionDisabled()
             ScrollView {
                 LazyVStack(alignment: .leading) {
-                    if matches.isEmpty { Text(app.scanning ? "正在读取应用…" : "没有匹配的应用").foregroundStyle(.secondary) }
+                    if matches.isEmpty { Text(app.scanning ? L("正在读取应用…") : L("没有匹配的应用")).foregroundStyle(.secondary) }
                     ForEach(matches, id: \.id) { item in
                         Button { select(item) } label: {
                             HStack {
                                 Image(nsImage: app.iconCache.icon(at: item.url))
                                 Text(item.title).lineLimit(1)
                                 Spacer()
-                            }.contentShape(Rectangle())
+                            }.contentShape(Rectangle()).settingsFocus(cornerRadius: 6)
                         }.buttonStyle(.plain).padding(4).help(item.url.path)
                     }
                 }
             }
         }.padding().frame(width: 300, height: 320)
+            .scaleEffect(app.interfaceSize.scale)
+            .frame(width: 300 * app.interfaceSize.scale, height: 320 * app.interfaceSize.scale)
     }
 }
 
@@ -159,10 +163,10 @@ struct ApplicationSettings: View {
                 || [item.title, item.filename, item.id].contains { $0.localizedCaseInsensitiveContains(query) }
         }
         ScrollViewReader { proxy in
-            SettingsCard("应用快捷键  \(apps.count)") {
+            SettingsCard(L("应用快捷键  %ld", apps.count)) {
                 HStack {
                     Image(systemName: "magnifyingglass")
-                    TextField("搜索应用…", text: $query).textFieldStyle(.plain).autocorrectionDisabled().focused($focused)
+                    TextField(L("搜索应用…"), text: $query).autocorrectionDisabled().focused($focused)
                         .onSubmit { if apps.indices.contains(index) { app.launch(apps[index].id) } }
                         .onChange(of: query) { index = 0 }
                         .onKeyPress(keys: [.upArrow, .downArrow]) { key in
@@ -178,7 +182,7 @@ struct ApplicationSettings: View {
                     }.disabled(app.scanning)
                 }.padding(12)
                 Divider()
-                OptionRow("呼出应用列表", icon: "keyboard") { app.hotkey("#apps") }
+                OptionRow(L("呼出应用列表"), icon: "keyboard") { app.hotkey("#apps") }
             }
             LazyVStack(spacing: 2) {
                 ForEach(apps.indices, id: \.self) { i in
@@ -197,7 +201,7 @@ struct ApplicationSettings: View {
                                     }
                                 }
                                 Spacer()
-                            }.contentShape(Rectangle())
+                            }.contentShape(Rectangle()).settingsFocus()
                         }.buttonStyle(.plain).help(item.url.path)
                         app.hotkey(item.id)
                     }.padding(.horizontal, 12).frame(height: 46)
@@ -206,7 +210,7 @@ struct ApplicationSettings: View {
                         )
                         .id(item.id)
                 }
-                if apps.isEmpty { Text(app.scanning ? "正在查找应用…" : "没有匹配的应用").padding() }
+                if apps.isEmpty { Text(app.scanning ? L("正在查找应用…") : L("没有匹配的应用")).padding() }
             }
         }.disabled(!app.appsEnabled)
         .onAppear { focused = app.shortcutCapture == nil }
@@ -223,35 +227,35 @@ struct SearchToolsSettings: View {
     @ObservedObject var app: AppDelegate
     var body: some View {
         Group {
-            SettingsCard("全局搜索") {
-                OptionRow("呼出全局搜索", "搜索应用和功能，默认 ⌘ 空格。", icon: "magnifyingglass") {
-                    Button("打开搜索") { app.show("launcher") }
+            SettingsCard(L("全局搜索")) {
+                OptionRow(L("呼出全局搜索"), L("搜索应用和功能，默认 ⌘ 空格。"), icon: "magnifyingglass") {
+                    Button(L("打开搜索")) { app.show("launcher") }
                     app.hotkey("#launcher")
                 }
                 Divider()
-                OptionRow("系统聚焦快捷键", "要把 ⌘ 空格留给启览，请在「聚焦」中关闭「显示聚焦搜索」。", icon: "keyboard") {
-                    Button("打开键盘快捷键") {
+                OptionRow(L("系统聚焦快捷键"), L("要把 ⌘ 空格留给启览，请在「聚焦」中关闭「显示聚焦搜索」。"), icon: "keyboard") {
+                    Button(L("打开键盘快捷键")) {
                         let links = [
                             "x-apple.systempreferences:com.apple.Keyboard-Settings.extension?Shortcuts",
                             "x-apple.systempreferences:com.apple.preference.keyboard",
                         ]
                         if !links.compactMap(URL.init(string:)).contains(where: { NSWorkspace.shared.open($0) }) {
-                            app.changed("无法打开系统键盘设置。")
+                            app.changed(L("无法打开系统键盘设置。"))
                         }
                     }
                 }
             }
-            SettingsCard("在全局搜索中试用") {
+            SettingsCard(L("在全局搜索中试用")) {
                 DeveloperToolSettings(app: app)
             }
-            SettingsCard("计算功能") {
-                feature("arithmetic", "算式与日期", "2^10、sqrt(144)、7%3、200*15%、200打8折、0xFF、今天+30天")
+            SettingsCard(L("计算功能")) {
+                feature("arithmetic", L("算式与日期"), L("2^10、sqrt(144)、7%3、200*15%、200打8折、0xFF、今天+30天"))
                 Divider()
-                feature("units", "单位换算", "32px、2rem、2em、10vw、10vh、1024MB、2h30m")
+                feature("units", L("单位换算"), L("32px、2rem、2em、10vw、10vh、1024MB、2h30m"))
             }
-            SettingsCard("单位换算基准") {
+            SettingsCard(L("单位换算基准")) {
                 ForEach(["rem", "em", "viewportWidth", "viewportHeight"], id: \.self) { key in
-                    let title = ["rem": "1 rem", "em": "1 em", "viewportWidth": "视口宽度", "viewportHeight": "视口高度"][key]!
+                    let title = ["rem": "1 rem", "em": "1 em", "viewportWidth": L("视口宽度"), "viewportHeight": L("视口高度")][key]!
                     OptionRow(title) {
                         TextField(
                             title,
@@ -261,7 +265,7 @@ struct SearchToolsSettings: View {
                                     if value.isFinite && value > 0 {
                                         app.set(value, "calculatorBasis." + key)
                                     } else {
-                                        app.changed("请输入大于 0 的数值。")
+                                        app.changed(L("请输入大于 0 的数值。"))
                                     }
                                 }), format: .number.grouping(.never)
                         ).frame(width: 92)

@@ -113,9 +113,9 @@ enum AppStorage {
         let settings = testing ? other : try other + diskSize(of: preferences) + diskSize(of: savedState)
         let cache = testing ? 0 : try diskSize(of: cacheDirectory)
         return Usage(items: [
-            ("软件本体", try diskSize(of: Bundle.main.bundleURL)), ("数据库（含文本历史）", sql),
-            ("剪贴板媒体", clips), ("截图与贴图历史", shots), ("设置与其他文件", settings),
-            ("缓存", cache), ("临时文件", temporary),
+            (L("软件本体"), try diskSize(of: Bundle.main.bundleURL)), (L("数据库（含文本历史）"), sql),
+            (L("剪贴板媒体"), clips), (L("截图与贴图历史"), shots), (L("设置与其他文件"), settings),
+            (L("缓存"), cache), (L("临时文件"), temporary),
         ])
     }
 
@@ -169,11 +169,11 @@ enum AppStorage {
     static func trashApplicationAndData(at bundleURL: URL) -> String? {
         let targets: [(label: String, url: URL)] =
             [
-                ("启览应用", bundleURL),
-                ("历史记录", applicationSupport),
-                ("窗口状态", savedState),
-                ("缓存", cacheDirectory),
-                ("设置", preferences),
+                (L("启览应用"), bundleURL),
+                (L("历史记录"), applicationSupport),
+                (L("窗口状态"), savedState),
+                (L("缓存"), cacheDirectory),
+                (L("设置"), preferences),
             ]
         var moved: [(original: URL, trashed: URL)] = []
         for (label, url) in targets {
@@ -191,9 +191,9 @@ enum AppStorage {
                         couldNotRestore.append(item.trashed.lastPathComponent)
                     }
                 }
-                var message = "无法移除\(label)。\(error.localizedDescription)"
+                var message = L("无法移除%@。%@", label, error.localizedDescription)
                 if !couldNotRestore.isEmpty {
-                    message += " 请在废纸篓检查：" + couldNotRestore.joined(separator: "、") + "。"
+                    message += L(" 请在废纸篓检查：%@。", couldNotRestore.joined(separator: AppLanguage.current == .english ? ", " : "、"))
                 }
                 return message
             }

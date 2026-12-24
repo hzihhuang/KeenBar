@@ -58,22 +58,22 @@ extension AppDelegate {
         sequence: Int?, panel: NSWindow?, plainText: Bool = false, remaining: [ClipboardHistory.Record] = [], completion: @escaping (String?) -> Void
     ) {
         guard history.recording else {
-            completion("请先在设置中启用剪贴板。")
+            completion(L("请先在设置中启用剪贴板。"))
             return
         }
         guard !pastePending else {
-            completion("正在粘贴，请稍后再试。")
+            completion(L("正在粘贴，请稍后再试。"))
             return
         }
         guard let destination, !destination.isTerminated,
             destination.processIdentifier != ProcessInfo.processInfo.processIdentifier
         else {
-            completion("没有找到原来的输入窗口。请先切到要粘贴的 App，再呼出历史。")
+            completion(L("没有找到原来的输入窗口。请先切到要粘贴的 App，再呼出历史。"))
             return
         }
         guard accessibility() else {
             _ = accessibility(true)
-            completion("需要在系统设置 → 隐私与安全性 → 辅助功能中允许「启览」，再试一次。")
+            completion(L("需要在系统设置 → 隐私与安全性 → 辅助功能中允许「启览」，再试一次。"))
             return
         }
         pastePending = true
@@ -93,7 +93,7 @@ extension AppDelegate {
                     pastePending = false
                     guard destination.isActive, history.recording, history.generation == startingGeneration,
                           localPasteboard.changeCount == change, clipboardWindow === panel else {
-                        finish("粘贴目标或剪贴板已变化，已停止后续粘贴。")
+                        finish(L("粘贴目标或剪贴板已变化，已停止后续粘贴。"))
                         return
                     }
                     schedulePaste(next, destination: destination, sequence: nil, panel: panel,
@@ -115,14 +115,14 @@ extension AppDelegate {
             guard history.recording, !destination.isTerminated,
                 panel == nil || clipboardWindow === panel
             else {
-                finish("目标窗口已关闭，未粘贴。")
+                finish(L("目标窗口已关闭，未粘贴。"))
                 return
             }
             sampleClipboard()
             guard history.generation == startingGeneration,
                 sequence == nil || history.generation == sequence
             else {
-                finish("检测到新的复制，顺序已重置。这次未粘贴。")
+                finish(L("检测到新的复制，顺序已重置。这次未粘贴。"))
                 return
             }
             let foreground = NSWorkspace.shared.frontmostApplication?.processIdentifier
@@ -130,15 +130,15 @@ extension AppDelegate {
             let held = modifiers.intersection([.maskControl, .maskAlternate, .maskShift, .maskCommand])
             guard foreground == destination.processIdentifier && held.isEmpty else {
                 if Date() >= limit {
-                    finish("未切回原 App，或组合键未松开。为避免误贴，已取消。")
+                    finish(L("未切回原 App，或组合键未松开。为避免误贴，已取消。"))
                 } else {
                     DispatchQueue.main.asyncAfter(deadline: .now() + 0.035) { deliver(copy) }
                 }
                 return
             }
-            guard !IsSecureEventInputEnabled() else { finish("受保护的输入框，已停止粘贴。"); return }
+            guard !IsSecureEventInputEnabled() else { finish(L("受保护的输入框，已停止粘贴。")); return }
             guard sendCommandKey(kVK_ANSI_V, to: destination, prepare: { history.put(copy) }) else {
-                finish("无法写入系统剪贴板或目标已改变。")
+                finish(L("无法写入系统剪贴板或目标已改变。"))
                 return
             }
             if let sequence { history.advance(generation: sequence) }
@@ -148,7 +148,7 @@ extension AppDelegate {
             async let prepared = history.prepare(entry, plainText: plainText)
             try? await Task.sleep(for: .milliseconds(55))
             guard let copy = await prepared else {
-                finish("无法读取剪贴板历史。")
+                finish(L("无法读取剪贴板历史。"))
                 return
             }
             deliver(copy)

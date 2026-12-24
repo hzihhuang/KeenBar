@@ -101,6 +101,10 @@ import QuartzCore
 
 extension PaletteView {
     var preferredHeight: CGFloat? {
+        contentHeight.map { ($0 * interfaceScale).rounded() }
+    }
+
+    private var contentHeight: CGFloat? {
         if appPreview != nil { return 405 }
         guard page == .launcher, !query.isEmpty else { return nil }
         if let result { return result.unit == nil ? 202 : 246 }

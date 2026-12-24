@@ -103,12 +103,12 @@ final class ScreenshotCanvas: NSView, NSTextFieldDelegate, NSTextViewDelegate {
 
         var title: String {
             switch self {
-            case .select: return "调整选区"
-            case .rectangle: return "矩形"
-            case .arrow: return "箭头"
-            case .pen: return "画笔"
-            case .text: return "文字"
-            case .mosaic: return "马赛克"
+            case .select: return L("调整选区")
+            case .rectangle: return L("矩形")
+            case .arrow: return L("箭头")
+            case .pen: return L("画笔")
+            case .text: return L("文字")
+            case .mosaic: return L("马赛克")
             }
         }
 
@@ -336,13 +336,13 @@ final class ScreenshotCanvas: NSView, NSTextFieldDelegate, NSTextViewDelegate {
     private var recognition = ScreenshotRecognition()
     private let recognitionRow = NSStackView()
     private let recognitionLabel = NSTextField(labelWithString: "")
-    private lazy var redact = NSButton(title: "智能打码", target: self, action: #selector(toggleRedaction))
-    private lazy var recognize = NSButton(title: "提取文字", target: self, action: #selector(recognizeText))
-    private lazy var copyText = NSButton(title: "复制全部", target: self, action: #selector(copyRecognizedText))
-    private lazy var scroll = NSButton(title: "长截图", target: self, action: #selector(startScrolling))
-    private lazy var save = NSButton(title: "保存", target: self, action: #selector(saveImage))
-    private lazy var copyButton = NSButton(title: "复制", target: self, action: #selector(copyImage))
-    private lazy var pin = NSButton(title: "贴图", target: self, action: #selector(pinImage))
+    private lazy var redact = NSButton(title: L("智能打码"), target: self, action: #selector(toggleRedaction))
+    private lazy var recognize = NSButton(title: L("提取文字"), target: self, action: #selector(recognizeText))
+    private lazy var copyText = NSButton(title: L("复制全部"), target: self, action: #selector(copyRecognizedText))
+    private lazy var scroll = NSButton(title: L("长截图"), target: self, action: #selector(startScrolling))
+    private lazy var save = NSButton(title: L("保存"), target: self, action: #selector(saveImage))
+    private lazy var copyButton = NSButton(title: L("复制"), target: self, action: #selector(copyImage))
+    private lazy var pin = NSButton(title: L("贴图"), target: self, action: #selector(pinImage))
     private var toolbarSize: CGSize = .zero
     private var style = Style(hex: "#FF403B", size: 3)
     private var recordedSliderChange = false
@@ -456,23 +456,23 @@ final class ScreenshotCanvas: NSView, NSTextFieldDelegate, NSTextViewDelegate {
             tools.setToolTip(item.title, forSegment: index)
             tools.setWidth(item == .mosaic ? 60 : 32, forSegment: index)
         }
-        configureHistoryButton(undo, title: "撤销", symbol: "arrow.uturn.backward", shortcut: "⌘Z", action: #selector(undoMark))
-        configureHistoryButton(redo, title: "重做", symbol: "arrow.uturn.forward", shortcut: "⌘⇧Z", action: #selector(redoMark))
-        save.toolTip = "按截图设置中的位置和格式保存（⌘S）"
-        redact.toolTip = "在本机识别邮箱与电话号码，点 × 移除单处遮盖。分享前请核对。"
-        recognize.toolTip = "在原图上拖选并复制文字（⌘⇧C）"
+        configureHistoryButton(undo, title: L("撤销"), symbol: "arrow.uturn.backward", shortcut: "⌘Z", action: #selector(undoMark))
+        configureHistoryButton(redo, title: L("重做"), symbol: "arrow.uturn.forward", shortcut: "⌘⇧Z", action: #selector(redoMark))
+        save.toolTip = L("按截图设置中的位置和格式保存（⌘S）")
+        redact.toolTip = L("在本机识别邮箱与电话号码，点 × 移除单处遮盖。分享前请核对。")
+        recognize.toolTip = L("在原图上拖选并复制文字（⌘⇧C）")
         for button in [redact, recognize] {
             button.setButtonType(.pushOnPushOff)
         }
-        let close = NSButton(title: "取消", target: self, action: #selector(cancelSelection))
-        close.toolTip = "取消（Esc）"
+        let close = NSButton(title: L("取消"), target: self, action: #selector(cancelSelection))
+        close.toolTip = L("取消（Esc）")
         let history = NSButton()
-        configureHistoryButton(history, title: "截图历史", symbol: "photo.stack", shortcut: "⌘Y",
+        configureHistoryButton(history, title: L("截图历史"), symbol: "photo.stack", shortcut: "⌘Y",
                                action: #selector(openHistory))
-        scroll.toolTip = "在未标注的选区内向下滚动，自动拼接"
+        scroll.toolTip = L("在未标注的选区内向下滚动，自动拼接")
         let actions = NSStackView(views: [tools, undo, redo, history, scroll, redact, recognize, save, copyButton, pin, close])
         actions.spacing = 5
-        if actions.fittingSize.width + 32 > bounds.width {
+        if actions.fittingSize.width * defaults.interfaceSize.scale + 32 > bounds.width {
             actions.spacing = 2
             for case let button as NSButton in actions.arrangedSubviews { button.controlSize = .small }
         }
@@ -482,7 +482,7 @@ final class ScreenshotCanvas: NSView, NSTextFieldDelegate, NSTextViewDelegate {
         recognitionLabel.font = .systemFont(ofSize: 12, weight: .medium)
         recognitionLabel.textColor = .secondaryLabelColor
         copyText.controlSize = .small
-        copyText.toolTip = "复制识别文字（⌘C）"
+        copyText.toolTip = L("复制识别文字（⌘C）")
         recognitionRow.addArrangedSubview(recognitionLabel)
         recognitionRow.addArrangedSubview(copyText)
         recognitionRow.isHidden = true
@@ -531,7 +531,7 @@ final class ScreenshotCanvas: NSView, NSTextFieldDelegate, NSTextViewDelegate {
         colors.trackingMode = .selectOne
         colors.target = self
         colors.action = #selector(chooseSwatch)
-        colors.setAccessibilityLabel("标注颜色")
+        colors.setAccessibilityLabel(L("标注颜色"))
         for (index, swatch) in Self.swatches.enumerated() {
             let color = Style(hex: swatch.hex, size: 0).color
             let image = NSImage(size: CGSize(width: 16, height: 16), flipped: false) { bounds in
@@ -543,15 +543,15 @@ final class ScreenshotCanvas: NSView, NSTextFieldDelegate, NSTextViewDelegate {
                 circle.stroke()
                 return true
             }
-            image.accessibilityDescription = swatch.name
+            image.accessibilityDescription = L(swatch.name)
             colors.setImage(image, forSegment: index)
-            colors.setToolTip(swatch.name, forSegment: index)
+            colors.setToolTip(L(swatch.name), forSegment: index)
             colors.setWidth(22, forSegment: index)
         }
         hexField.font = .monospacedSystemFont(ofSize: 11, weight: .regular)
         hexField.placeholderString = "#RRGGBB"
-        hexField.toolTip = "输入十六进制颜色，如 #FF403B"
-        hexField.setAccessibilityLabel("自定义颜色")
+        hexField.toolTip = L("输入十六进制颜色，如 #FF403B")
+        hexField.setAccessibilityLabel(L("自定义颜色"))
         hexField.target = self
         hexField.action = #selector(applyHexColor)
         hexField.delegate = self
@@ -563,7 +563,7 @@ final class ScreenshotCanvas: NSView, NSTextFieldDelegate, NSTextViewDelegate {
         sizeSlider.isContinuous = true
         sizeSlider.onTrackingEnd = { [weak self] in self?.recordedSliderChange = false }
         sizeSlider.widthAnchor.constraint(equalToConstant: 94).isActive = true
-        for view in [NSTextField(labelWithString: "颜色"), colors, hexField, sizeLabel, sizeSlider] {
+        for view in [NSTextField(labelWithString: L("颜色")), colors, hexField, sizeLabel, sizeSlider] {
             styleRow.addArrangedSubview(view)
         }
         styleRow.spacing = 7
@@ -588,15 +588,18 @@ final class ScreenshotCanvas: NSView, NSTextFieldDelegate, NSTextViewDelegate {
         if let range = editingTool.sizeRange {
             sizeSlider.minValue = Double(range.lowerBound)
             sizeSlider.maxValue = Double(range.upperBound)
-            sizeSlider.setAccessibilityLabel(editingTool == .text ? "字号" : "线宽")
+            sizeSlider.setAccessibilityLabel(editingTool == .text ? L("字号") : L("线宽"))
             updateStyleControls()
         }
         sizeToolbar()
     }
 
     private func sizeToolbar() {
-        toolbarSize = toolbarStack.fittingSize
-        toolbarStack.frame = CGRect(origin: .zero, size: toolbarSize)
+        // Scale the controls only. The selection and annotations stay in screen coordinates.
+        let content = toolbarStack.fittingSize
+        let scale = min(defaults.interfaceSize.scale, max(1, bounds.width - 16) / max(1, content.width))
+        toolbarSize = CGSize(width: content.width * scale, height: content.height * scale)
+        toolbarStack.frame = CGRect(origin: .zero, size: content)
     }
 
     private func updateRecognition(for selection: CGRect) {
@@ -619,9 +622,9 @@ final class ScreenshotCanvas: NSView, NSTextFieldDelegate, NSTextViewDelegate {
         recognitionLabel.stringValue = recognition.status
         copyText.isHidden = !reading
         copyText.isEnabled = recognition.canCopy
-        copyText.title = recognition.hasSelection ? "复制所选" : "复制全部"
-        copyButton.title = reading ? "复制图片" : "复制"
-        copyButton.toolTip = reading ? "复制截图，保留打码" : "复制（↵ / ⌘C）"
+        copyText.title = recognition.hasSelection ? L("复制所选") : L("复制全部")
+        copyButton.title = reading ? L("复制图片") : L("复制")
+        copyButton.toolTip = reading ? L("复制截图，保留打码") : L("复制（↵ / ⌘C）")
         for button in [save, copyButton, pin] { button.isEnabled = recognition.canExport }
         scroll.isEnabled = recalled == nil && marks.isEmpty && !recognition.active
         sizeToolbar()
@@ -637,7 +640,7 @@ final class ScreenshotCanvas: NSView, NSTextFieldDelegate, NSTextViewDelegate {
     private func updateSizeControls() {
         let size = shownStyle.size
         sizeSlider.integerValue = size
-        sizeLabel.stringValue = (styleTool == .text ? "字号 " : "线宽 ") + String(size)
+        sizeLabel.stringValue = (styleTool == .text ? L("字号 ") : L("线宽 ")) + String(size)
         if let textEditor, let textLocation { layoutTextEditor(textEditor, near: textLocation) }
     }
 
@@ -862,6 +865,7 @@ final class ScreenshotCanvas: NSView, NSTextFieldDelegate, NSTextViewDelegate {
             let y = below >= 8 ? below : above + size.height <= bounds.maxY - 8
                 ? above : max(8, selection.minY + 8)
             toolbar.frame = CGRect(origin: CGPoint(x: x, y: y), size: size)
+            toolbar.setBoundsSize(toolbarStack.frame.size)
             toolbar.isHidden = false
             undo.isEnabled = !undoMarks.isEmpty
             redo.isEnabled = !redoMarks.isEmpty
@@ -925,10 +929,10 @@ final class ScreenshotCanvas: NSView, NSTextFieldDelegate, NSTextViewDelegate {
             }
         }
         let pixels = pixelRect(selection)
-        let prefix = recalled == nil ? "" : "历史 · "
+        let prefix = recalled == nil ? "" : L("历史 · ")
         let label = "\(prefix)\(Int(pixels.width)) × \(Int(pixels.height)) px" as NSString
         let attributes: [NSAttributedString.Key: Any] = [
-            .font: NSFont.monospacedDigitSystemFont(ofSize: 11, weight: .medium), .foregroundColor: NSColor.white,
+            .font: NSFont.monospacedDigitSystemFont(ofSize: 11 * defaults.interfaceSize.scale, weight: .medium), .foregroundColor: NSColor.white,
         ]
         let size = label.size(withAttributes: attributes)
         let above = selection.maxY + 6
@@ -1460,8 +1464,8 @@ final class ScreenshotCanvas: NSView, NSTextFieldDelegate, NSTextViewDelegate {
         editor.textContainerInset = NSSize(width: 4, height: 4)
         editor.autoresizingMask = [.width]
         editor.string = original?.layout.value ?? ""
-        editor.setAccessibilityLabel("截图文字")
-        editor.toolTip = "Shift＋回车换行，回车确认"
+        editor.setAccessibilityLabel(L("截图文字"))
+        editor.toolTip = L("Shift＋回车换行，回车确认")
         editor.onConfirm = { [weak self] in self?.commitText() }
         scroll.documentView = editor
         editingText = index

@@ -6,7 +6,7 @@ import ScreenCaptureKit
 import UniformTypeIdentifiers
 
 enum ScreenshotFilename {
-    static let defaultPattern = "截图 {date} {time}"
+    static var defaultPattern: String { L("截图 {date} {time}") }
     static let pasteboardType = NSPasteboard.PasteboardType("local.study.qilan.screenshot-filename")
 
     static func pattern(_ input: String) -> String? {
@@ -37,7 +37,7 @@ enum ScreenshotFilename {
             result = (result as NSString).deletingPathExtension
         }
         result = result.trimmingCharacters(in: .whitespacesAndNewlines)
-        if result.isEmpty || result == "." || result == ".." { return "截图 " + day + " " + time }
+        if result.isEmpty || result == "." || result == ".." { return L("截图 ") + day + " " + time }
         while result.utf8.count > 230 { result.removeLast() }
         return result
     }

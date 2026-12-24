@@ -32,36 +32,36 @@ extension PaletteView {
             return
         }
         if let result {
-            app.actions.openResult(.text(result.value), origin: "搜索工具")
+            app.actions.openResult(.text(result.value), origin: L("搜索工具"))
             return
         }
         let menu = NSMenu()
         if let swatch = librarySearch?.color {
             for format in SampledColors.Format.allCases {
                 let value = swatch.value(format)
-                menu.addItem(PaletteMenuItem("复制 \(format.rawValue)   \(value)", symbol: "doc.on.doc") { [weak self] in
+                menu.addItem(PaletteMenuItem(L("复制 %@   %@", format.rawValue, value), symbol: "doc.on.doc") { [weak self] in
                     self?.copySwatch(value)
                 })
             }
             menu.addItem(.separator())
-            menu.addItem(PaletteMenuItem("复制 CSS 变量", symbol: "curlybraces") { [weak self] in
+            menu.addItem(PaletteMenuItem(L("复制 CSS 变量"), symbol: "curlybraces") { [weak self] in
                 self?.copySwatch("--color: \(swatch.id);")
             })
         } else if let row = current, let id = row.launchID {
-            menu.addItem(PaletteMenuItem("打开", symbol: "arrow.up.forward.app") { [weak self] in
+            menu.addItem(PaletteMenuItem(L("打开"), symbol: "arrow.up.forward.app") { [weak self] in
                 guard self?.current?.launchID == id else { return }
                 self?.activate()
             })
             let pinned = app.pinnedLaunches.contains(id)
-            menu.addItem(PaletteMenuItem(pinned ? "取消置顶" : "置顶到首页", symbol: pinned ? "pin.slash" : "pin") { [weak self] in
+            menu.addItem(PaletteMenuItem(pinned ? L("取消置顶") : L("置顶到首页"), symbol: pinned ? "pin.slash" : "pin") { [weak self] in
                 self?.togglePinned(id)
             })
             if case .app(let item) = row {
-                menu.addItem(PaletteMenuItem("在访达中显示", symbol: "folder") { [weak self] in
+                menu.addItem(PaletteMenuItem(L("在访达中显示"), symbol: "folder") { [weak self] in
                     self?.app.hideClipboard()
                     NSWorkspace.shared.activateFileViewerSelecting([item.url])
                 })
-                menu.addItem(PaletteMenuItem("设置快捷键…", symbol: "keyboard") { [weak self] in
+                menu.addItem(PaletteMenuItem(L("设置快捷键…"), symbol: "keyboard") { [weak self] in
                     guard let app = self?.app else { return }
                     app.hideClipboard()
                     app.pendingShortcutApp = item.id
@@ -72,13 +72,13 @@ extension PaletteView {
                 if let running = NSWorkspace.shared.runningApplications.first(where: { app.isMatch($0, for: item) }),
                    running.processIdentifier != ProcessInfo.processInfo.processIdentifier {
                     menu.addItem(.separator())
-                    menu.addItem(PaletteMenuItem("退出 \(item.title)…", symbol: "power") { [weak self] in
+                    menu.addItem(PaletteMenuItem(L("退出 %@…", item.title), symbol: "power") { [weak self] in
                         guard let self, let window = self.window else { return }
-                        self.app.confirmDestructiveAction(in: window, title: "退出「\(item.title)」？",
-                            detail: "应用可能提示你保存未完成的工作。", button: "退出") { [weak self] ok in
+                        self.app.confirmDestructiveAction(in: window, title: L("退出「%@」？", item.title),
+                            detail: L("应用可能提示你保存未完成的工作。"), button: L("退出")) { [weak self] ok in
                             guard ok, !running.isTerminated else { return }
                             if running.terminate() { self?.app.hideClipboard() }
-                            else { self?.showNotice("应用未接受退出请求") }
+                            else { self?.showNotice(L("应用未接受退出请求")) }
                         }
                     })
                 }

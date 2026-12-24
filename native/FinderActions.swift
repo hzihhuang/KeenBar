@@ -65,14 +65,16 @@ enum FinderActions {
     static func showExtensionSettings() { FIFinderSyncController.showExtensionManagementInterface() }
 
     static func publish(_ config: FinderOptions) throws {
-        let data = try JSONEncoder().encode(config)
+        var menu = config
+        menu.language = .current
+        let data = try JSONEncoder().encode(menu)
         guard config.templates.count <= 100, data.count <= 2 * 1024 * 1024,
               Set(config.templates.map(\.id)).count == config.templates.count,
               config.templates.allSatisfy({ !$0.id.isEmpty && validName($0.initialFilename) &&
                   !$0.fileExtension.contains(".") && $0.fileExtension.rangeOfCharacter(from: .whitespacesAndNewlines) == nil }),
               !config.terminal.bundleID.isEmpty, !config.terminal.title.isEmpty,
               config.menuOrder.map({ $0 == FinderOperation.ordered($0) }) ?? true
-        else { throw failure("请检查文件扩展名或终端设置。") }
+        else { throw failure(L("请检查文件扩展名或终端设置。")) }
         try prepareDirectory()
         try data.write(to: FinderFiles.config, options: .atomic)
         notifyExtension()
@@ -97,25 +99,25 @@ enum FinderActions {
 
     @MainActor private static func perform(_ request: FinderRequest) throws {
         let config = try read()
-        guard config.enabled else { throw failure("右键工具已关闭。") }
-        guard !request.paths.isEmpty, request.paths.allSatisfy({ $0.hasPrefix("/") }) else { throw failure("Finder 选择无效。") }
+        guard config.enabled else { throw failure(L("右键工具已关闭。")) }
+        guard !request.paths.isEmpty, request.paths.allSatisfy({ $0.hasPrefix("/") }) else { throw failure(L("Finder 选择无效。")) }
         let urls = request.paths.map { URL(fileURLWithPath: $0).standardizedFileURL }
         guard let first = urls.first else { return }
         if request.operation == .copy && config.copyPath {
             let text = urls.map(relativePath).joined(separator: "\n")
             NSPasteboard.general.clearContents()
-            if !NSPasteboard.general.setString(text, forType: .string) { throw failure("无法复制路径。") }
+            if !NSPasteboard.general.setString(text, forType: .string) { throw failure(L("无法复制路径。")) }
             return
         }
-        guard urls.count == 1 else { throw failure("请选择一个文件或文件夹。") }
+        guard urls.count == 1 else { throw failure(L("请选择一个文件或文件夹。")) }
         let dir = first.hasDirectoryPath ? first : first.deletingLastPathComponent()
-        guard (try? dir.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) == true else { throw failure("目标文件夹不可用。") }
+        guard (try? dir.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) == true else { throw failure(L("目标文件夹不可用。")) }
         switch request.operation {
         case .terminal where config.openTerminal: try terminal(config.terminal, at: dir)
         case .create where config.create:
-            guard let template = config.templates.first(where: { $0.id == request.template }) else { throw failure("文件模板已移除。") }
+            guard let template = config.templates.first(where: { $0.id == request.template }) else { throw failure(L("文件模板已移除。")) }
             try create(template, in: dir)
-        default: throw failure("此菜单项已关闭。")
+        default: throw failure(L("此菜单项已关闭。"))
         }
     }
 
@@ -126,7 +128,7 @@ enum FinderActions {
     }
 
     @MainActor private static func terminal(_ choice: FinderTerminal, at directory: URL) throws {
-        guard let app = choice.applicationURL else { throw failure("未找到" + choice.title + "，请在右键工具设置中重新选择。") }
+        guard let app = choice.applicationURL else { throw failure(L("未找到%@，请在右键工具设置中重新选择。", choice.displayTitle)) }
         if choice.bundleID == "com.mitchellh.ghostty" {
             let board = NSPasteboard.withUniqueName()
             defer { board.releaseGlobally() }
@@ -138,7 +140,7 @@ enum FinderActions {
             var uri = URLComponents()
             uri.scheme = "warp"; uri.host = "action"; uri.path = "/new_window"
             uri.queryItems = [URLQueryItem(name: "path", value: directory.path)]
-            guard let url = uri.url else { throw failure("无法打开目录。") }
+            guard let url = uri.url else { throw failure(L("无法打开目录。")) }
             target = url
         }
         NSWorkspace.shared.open([target], withApplicationAt: app, configuration: .init()) { _, error in
@@ -148,7 +150,7 @@ enum FinderActions {
 
     @MainActor private static func create(_ template: FinderTemplate, in directory: URL) throws {
         let filename = template.initialFilename
-        guard validName(filename) else { throw failure("文件扩展名无效。") }
+        guard validName(filename) else { throw failure(L("文件扩展名无效。")) }
         let suffix = template.fileExtension.isEmpty ? "" : "." + template.fileExtension
         for number in 1...10_000 {
             let candidate = number == 1 ? filename : "index " + String(number) + suffix
@@ -159,7 +161,7 @@ enum FinderActions {
             beginFinderRename(file)
             return
         }
-        throw failure("无法为新文件分配名称。")
+        throw failure(L("无法为新文件分配名称。"))
     }
 
     @MainActor private static func beginFinderRename(_ file: URL) {

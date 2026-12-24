@@ -82,14 +82,14 @@ import UniformTypeIdentifiers
                 guard self.request == token else { return }
                 self.request = nil
                 guard !captures.isEmpty else {
-                    self.report("无法截图", detail: "找不到可截图的显示器。")
+                    self.report(L("无法截图"), detail: L("找不到可截图的显示器。"))
                     return
                 }
                 self.show(captures)
             } catch {
                 guard self.request == token else { return }
                 self.request = nil
-                self.report("无法截图", detail: error.localizedDescription)
+                self.report(L("无法截图"), detail: error.localizedDescription)
             }
         }
     }
@@ -268,7 +268,7 @@ import UniformTypeIdentifiers
             current.close()
             return true
         }
-        let panel = HistoryPanel(title: "截图历史", size: CGSize(width: 760, height: 530), screen: overlay.screen, content: view)
+        let panel = HistoryPanel(title: L("截图历史"), interfaceSize: defaults.interfaceSize, screen: overlay.screen, content: view)
         gallery = panel
         overlay.historyTask?.cancel()
         panel.level = NSWindow.Level(rawValue: overlay.level.rawValue + 1)
@@ -317,9 +317,9 @@ import UniformTypeIdentifiers
         guard !exporting else { return }
         if action == .scroll {
             guard let screen = selectedOverlay?.screen ?? overlays.first?.screen,
-                  frame.width > 48, frame.height > 96 else { report("请框选更大的滚动区域"); return }
+                  frame.width > 48, frame.height > 96 else { report(L("请框选更大的滚动区域")); return }
             cancel()
-            let capture = ScrollingCapture(screen: screen, rect: frame)
+            let capture = ScrollingCapture(screen: screen, rect: frame, selection: image, interfaceSize: defaults.interfaceSize)
             scrolling = capture
             capture.start { [weak self, weak capture] image in
                 guard let self, let capture, self.scrolling === capture else { return }
@@ -361,15 +361,15 @@ import UniformTypeIdentifiers
                 do {
                     if let png = try result.get() {
                         guard self.pasteboard.changeCount == change else {
-                            self.report("剪贴板内容已更改", detail: "已取消本次复制。"); return
+                            self.report(L("剪贴板内容已更改"), detail: L("已取消本次复制。")); return
                         }
                         guard self.writeScreenshot(png, name: name + ".png") else {
-                            self.report("无法写入剪贴板"); return
+                            self.report(L("无法写入剪贴板")); return
                         }
                     }
                     if original == nil { self.history.remember(entry) }
                     self.cancel()
-                } catch { self.report("无法输出截图", detail: error.localizedDescription) }
+                } catch { self.report(L("无法输出截图"), detail: error.localizedDescription) }
             }
         case .pin:
             if original == nil { history.remember(entry) }
@@ -427,13 +427,13 @@ import UniformTypeIdentifiers
             ?? (pasteboard.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL])?
                 .lazy.compactMap { NSImage(contentsOf: $0) }.first
         guard let image, image.isValid else {
-            report("剪贴板里没有可贴的图片", detail: "复制一张图片，或从 Finder 复制一个图片文件。")
+            report(L("剪贴板里没有可贴的图片"), detail: L("复制一张图片，或从 Finder 复制一个图片文件。"))
             return
         }
         let bitmap = image.representations.compactMap { $0 as? NSBitmapImageRep }
             .max { CGFloat($0.pixelsWide) * CGFloat($0.pixelsHigh) < CGFloat($1.pixelsWide) * CGFloat($1.pixelsHigh) }
         guard let pixels = bitmap?.cgImage ?? image.cgImage(forProposedRect: nil, context: nil, hints: nil) else {
-            report("无法读取剪贴板图片")
+            report(L("无法读取剪贴板图片"))
             return
         }
         let entry = HistoryImage(image: pixels, size: image.size, recall: nil)
@@ -540,7 +540,7 @@ import UniformTypeIdentifiers
                 let copied = self.copyColor(value)
                 let extra = format == .hex ? sample.value(.rgb) : sample.id
                 self.showColor(color, label: value + "   " + extra,
-                               status: copied ? "已复制 " + format.rawValue : "无法写入剪贴板")
+                               status: copied ? L("已复制 ") + format.rawValue : L("无法写入剪贴板"))
             }
         }
     }
@@ -569,7 +569,8 @@ import UniformTypeIdentifiers
         stack.edgeInsets = NSEdgeInsets(top: 10, left: 12, bottom: 10, right: 12)
         swatch.widthAnchor.constraint(equalToConstant: 28).isActive = true
         swatch.heightAnchor.constraint(equalToConstant: 28).isActive = true
-        let size = stack.fittingSize
+        let content = stack.fittingSize
+        let size = defaults.interfaceSize.scaled(content.width, content.height)
         let origin = CGPoint(x: max(frame.minX, min(mouse.x + 12, frame.maxX - size.width)),
                              y: max(frame.minY, min(mouse.y + 12, frame.maxY - size.height)))
         let panel = NSPanel(contentRect: CGRect(origin: origin, size: size), styleMask: [.borderless, .nonactivatingPanel],
@@ -588,6 +589,7 @@ import UniformTypeIdentifiers
         background.wantsLayer = true
         background.layer?.cornerRadius = 10
         background.layer?.masksToBounds = true
+        background.setBoundsSize(content)
         stack.frame = background.bounds
         background.addSubview(stack)
         panel.contentView = background

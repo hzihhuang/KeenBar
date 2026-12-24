@@ -9,11 +9,11 @@ enum ScreenshotCommand: String, CaseIterable {
 
     var title: String {
         switch self {
-        case .capture: return "区域截图"
-        case .pin: return "贴出剪贴板图片"
-        case .color: return "屏幕吸色"
-        case .previous: return "上一张"
-        case .next: return "下一张"
+        case .capture: return L("区域截图")
+        case .pin: return L("贴出剪贴板图片")
+        case .color: return L("屏幕吸色")
+        case .previous: return L("上一张")
+        case .next: return L("下一张")
         }
     }
 

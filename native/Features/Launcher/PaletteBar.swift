@@ -39,7 +39,7 @@ struct PaletteBar: View {
     var icon: NSImage?
     var emphasized = false
     let actions: [BarAction]
-    private var copied: Bool { emphasized && status.hasPrefix("已复制") }
+    private var copied: Bool { emphasized && status.hasPrefix(L("已复制")) }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -48,8 +48,8 @@ struct PaletteBar: View {
                 if copied {
                     Image(systemName: "checkmark.circle.fill").foregroundStyle(Color(nsColor: .violet))
                         .transition(.scale(scale: 0.55).combined(with: .opacity))
-                } else if emphasized && (status == "已收藏" || status == "已取消收藏") {
-                    Image(systemName: status == "已收藏" ? "star.fill" : "star").foregroundStyle(.orange)
+                } else if emphasized && (status == L("已收藏") || status == L("已取消收藏")) {
+                    Image(systemName: status == L("已收藏") ? "star.fill" : "star").foregroundStyle(.orange)
                         .transition(.scale(scale: 0.55).combined(with: .opacity))
                 } else if let icon {
                     Image(nsImage: icon).resizable().frame(width: 18, height: 18)
@@ -63,7 +63,7 @@ struct PaletteBar: View {
                     let primary = index == actions.count - 1
                     Button(action: item.run) {
                         HStack(spacing: 6) {
-                            if item.label.hasPrefix("复制") {
+                            if item.label.hasPrefix(L("复制")) {
                                 Image(systemName: copied ? "checkmark" : "doc.on.doc")
                                     .contentTransition(.symbolEffect(.replace))
                             }
@@ -110,7 +110,7 @@ extension PaletteView {
         var icon: NSImage?
         var items = [BarAction]()
         if clipboard && !batchIDs.isEmpty {
-            bar.rootView = PaletteBar(status: barNotice.isEmpty ? "已选 \(batchIDs.count) 条" : barNotice,
+            bar.rootView = PaletteBar(status: barNotice.isEmpty ? L("已选 %ld 条", batchIDs.count) : barNotice,
                                       emphasized: true, actions: batchActions(batch))
             return
         }
@@ -118,60 +118,60 @@ extension PaletteView {
         let hasItem = current?.selectable == true || validResult || librarySearch?.selected != nil
         if app.actionsEnabled && hasItem && (page != .launcher || validResult || current?.launchID != nil) {
             let key = app.hotkeys?.contains("#actions") == true ? app.bindings["#actions"]?.label : nil
-            items.append(BarAction(developer != nil ? "继续处理" : "操作", developer != nil ? "Tab" : key) { [weak self] in self?.openActions() })
+            items.append(BarAction(developer != nil ? L("继续处理") : L("操作"), developer != nil ? "Tab" : key) { [weak self] in self?.openActions() })
         }
         switch page {
         case .launcher:
             if !validResult { title = menuHint() }
             if let developer {
-                title = developer.tool.title + (developer.options.isEmpty ? "" : "    ↑ ↓ 切换格式")
+                title = developer.tool.title + (developer.options.isEmpty ? "" : L("    ↑ ↓ 切换格式"))
             }
             if result != nil {
-                items.append(BarAction("继续计算", "Tab") { [weak self] in self?.continueCalculation() })
+                items.append(BarAction(L("继续计算"), "Tab") { [weak self] in self?.continueCalculation() })
             }
             let noResult = rows.isEmpty && developer == nil && result == nil
             if canEncodeSearch {
                 if developer == nil {
-                    items.append(BarAction("文本转换") { [weak self] in self?.convertSearchText() })
+                    items.append(BarAction(L("文本转换")) { [weak self] in self?.convertSearchText() })
                 }
-                items.append(BarAction("Base64 编码", noResult ? "↵" : "⌘B") { [weak self] in self?.encodeSearch() })
+                items.append(BarAction(L("Base64 编码"), noResult ? "↵" : "⌘B") { [weak self] in self?.encodeSearch() })
             }
             if !canEncodeSearch || !noResult {
                 let copy = developer != nil || result != nil
-                var label = copy ? (developer?.tool == .qr ? "复制图片" : "复制结果") : "打开"
-                if case .snippet = current { label = "复制片段" }
+                var label = copy ? (developer?.tool == .qr ? L("复制图片") : L("复制结果")) : L("打开")
+                if case .snippet = current { label = L("复制片段") }
                 items.append(BarAction(label, "↵", enabled: hasItem) { [weak self] in self?.activate() })
             }
         case .favorites, .clipboard:
             if managing, selection?.kind == .text || selection?.kind == .link {
-                items.append(BarAction("存为片段") { [weak self] in self?.saveSelectionAsSnippet() })
+                items.append(BarAction(L("存为片段")) { [weak self] in self?.saveSelectionAsSnippet() })
             }
             if app.history.canUndoDeletion {
-                items.append(BarAction("撤销", query.isEmpty ? "⌘Z" : nil) { [weak self] in self?.undoRemoval() })
+                items.append(BarAction(L("撤销"), query.isEmpty ? "⌘Z" : nil) { [weak self] in self?.undoRemoval() })
             }
             let enabled = selection != nil && app.history.recording
             if let target = app.clipboardTarget, !target.isTerminated {
                 icon = target.icon
-                if statusText == page.title { title = "粘贴到 " + (target.localizedName ?? "原应用") }
+                if statusText == page.title { title = L("粘贴到 ") + (target.localizedName ?? L("原应用")) }
             }
-            items.append(BarAction("复制", "⌘C", enabled: enabled) { [weak self] in self?.copySelected() })
+            items.append(BarAction(L("复制"), "⌘C", enabled: enabled) { [weak self] in self?.copySelected() })
             if !app.accessibility() {
-                items.append(BarAction("授权粘贴") { [weak self] in self?.openSettings() })
+                items.append(BarAction(L("授权粘贴")) { [weak self] in self?.openSettings() })
             } else if selection?.kind == .text || selection?.kind == .link {
-                items.append(BarAction("纯文本", "⇧↵", enabled: enabled) { [weak self] in
+                items.append(BarAction(L("纯文本"), "⇧↵", enabled: enabled) { [weak self] in
                     self?.activateSelection(plainText: true)
                 })
             }
-            items.append(BarAction("粘贴", "↵", enabled: enabled) { [weak self] in self?.activate() })
+            items.append(BarAction(L("粘贴"), "↵", enabled: enabled) { [weak self] in self?.activate() })
         case .shotHistory:
-            title = librarySearch?.preview == true ? "Esc 退出预览" : "截图历史   ·   空格预览"
-            items.append(BarAction("复制", "⌘C", enabled: hasItem) { [weak self] in self?.useLibrarySelection(copy: true) })
-            items.append(BarAction("贴图", "↵", enabled: hasItem) { [weak self] in self?.useLibrarySelection() })
+            title = librarySearch?.preview == true ? L("Esc 退出预览") : L("截图历史   ·   空格预览")
+            items.append(BarAction(L("复制"), "⌘C", enabled: hasItem) { [weak self] in self?.useLibrarySelection(copy: true) })
+            items.append(BarAction(L("贴图"), "↵", enabled: hasItem) { [weak self] in self?.useLibrarySelection() })
         case .colorHistory:
-            title = librarySearch?.preview == true ? "Esc 退出预览" : "历史色板   ·   空格预览"
-            items.append(BarAction("切换格式", "Tab") { [weak self] in self?.cycleFormat(1) })
+            title = librarySearch?.preview == true ? L("Esc 退出预览") : L("历史色板   ·   空格预览")
+            items.append(BarAction(L("切换格式"), "Tab") { [weak self] in self?.cycleFormat(1) })
             let format = app.screenshotTools.colors.format.rawValue
-            items.append(BarAction("复制 " + format, "↵", enabled: hasItem) { [weak self] in self?.useLibrarySelection() })
+            items.append(BarAction(L("复制 ") + format, "↵", enabled: hasItem) { [weak self] in self?.useLibrarySelection() })
         case .actions: return
         }
         if !barNotice.isEmpty { title = barNotice; icon = nil }

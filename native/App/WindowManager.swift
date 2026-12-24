@@ -125,7 +125,7 @@ extension AppDelegate {
         let bounds = screen.visibleFrame
         let size = size ?? panel.frame.size
         let width = min(max(size.width, panel.minSize.width), bounds.width)
-        let height = min(max(size.height, PaletteWindowMotion.minimumFullHeight), bounds.height)
+        let height = min(max(size.height, PaletteWindowMotion.minimumFullHeight * interfaceSize.scale), bounds.height)
         palette?.motion.fullHeight = height
         panel.setFrame(
             NSRect(
@@ -165,6 +165,7 @@ extension AppDelegate {
 
     func show(_ page: String, on preferredScreen: NSScreen? = nil) {
         guard !uninstalling, page != "launcher" || launcherEnabled else { return }
+        menuBar.closePanel()
         if palette?.motion.closing == true { hideClipboard() }
         if page != "actions", actions.isPresented { actions.dismiss() }
         if page != "clipboard", page != "actions", Date().timeIntervalSince(lastRefresh) > 45 { refreshApps() }
@@ -190,7 +191,7 @@ extension AppDelegate {
         if let existing = clipboardWindow {
             panel = existing
         } else {
-            let frame = NSRect(x: 0, y: 0, width: 878, height: 510)
+            let frame = NSRect(origin: .zero, size: interfaceSize.scaled(878, 510))
             panel = ClipboardPaletteWindow(
                 contentRect: frame,
                 styleMask: [.titled, .closable, .resizable, .fullSizeContentView, .nonactivatingPanel],
@@ -204,7 +205,7 @@ extension AppDelegate {
             panel.titlebarSeparatorStyle = .none
             panel.isReleasedWhenClosed = false
             panel.isMovableByWindowBackground = true
-            panel.minSize = NSSize(width: 570, height: 172)
+            panel.minSize = interfaceSize.scaled(570, 172)
             for kind in [NSWindow.ButtonType.closeButton, .miniaturizeButton, .zoomButton] {
                 panel.standardWindowButton(kind)?.isHidden = true
             }
@@ -252,6 +253,8 @@ extension AppDelegate {
             section = .clipboard
         } else if page == "screenshotSettings" {
             section = .screenshot
+        } else if page == "menuSettings" {
+            section = .menuBar
         } else if page == "apps" {
             section = .apps
         } else if window == nil {
@@ -259,10 +262,10 @@ extension AppDelegate {
         }
         if window == nil {
             let panel = NSWindow(
-                contentRect: NSRect(x: 0, y: 0, width: 878, height: 865),
+                contentRect: NSRect(origin: .zero, size: interfaceSize.scaled(878, 865)),
                 styleMask: [.titled, .closable, .resizable, .miniaturizable, .fullSizeContentView],
                 backing: .buffered, defer: false)
-            panel.title = "设置"
+            panel.title = L("设置")
             panel.titleVisibility = .hidden
             panel.titlebarAppearsTransparent = true
             panel.titlebarSeparatorStyle = .none
@@ -270,9 +273,12 @@ extension AppDelegate {
             panel.toolbar = NSToolbar(identifier: "QilanSettingsTitlebar")
             panel.isReleasedWhenClosed = false
             panel.isMovableByWindowBackground = true
-            panel.minSize = NSSize(width: 660, height: 460)
+            panel.minSize = interfaceSize.scaled(660, 460)
             panel.appearance = theme.appearance
-            if !restoreFrame(of: panel, key: settingsFrameKey) { panel.center() }
+            if !restoreFrame(of: panel, key: settingsFrameKey) {
+                panel.center()
+                fitSettingsWindow(panel, size: panel.frame.size, center: CGPoint(x: panel.frame.midX, y: panel.frame.midY))
+            }
             window = panel
             let view = NSHostingView(rootView: SettingsView(app: self))
             view.sizingOptions = []
@@ -421,13 +427,13 @@ extension AppDelegate {
 
     func windowWillResize(_ sender: NSWindow, to frameSize: NSSize) -> NSSize {
         guard sender === clipboardWindow, sender.inLiveResize, palette?.preferredHeight == nil else { return frameSize }
-        return NSSize(width: frameSize.width, height: max(PaletteWindowMotion.minimumFullHeight, frameSize.height))
+        return NSSize(width: frameSize.width, height: max(PaletteWindowMotion.minimumFullHeight * interfaceSize.scale, frameSize.height))
     }
 
     func windowDidEndLiveResize(_ notification: Notification) {
         guard let panel = notification.object as? NSWindow, panel === clipboardWindow, let palette else { return }
         if panel.frame.height != palette.motion.liveStartHeight {
-            palette.motion.fullHeight = max(PaletteWindowMotion.minimumFullHeight, panel.frame.height)
+            palette.motion.fullHeight = max(PaletteWindowMotion.minimumFullHeight * interfaceSize.scale, panel.frame.height)
         }
         palette.motion.liveStartHeight = nil
         saveFrame(of: panel)

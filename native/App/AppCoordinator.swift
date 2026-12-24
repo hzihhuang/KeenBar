@@ -15,7 +15,7 @@ extension AppDelegate {
     }
 
     func setLoginItem(_ enabled: Bool) -> String? {
-        guard !testing else { return "登录项不可用。" }
+        guard !testing else { return L("登录项不可用。") }
         let service = SMAppService.mainApp
         do {
             if enabled {
@@ -27,8 +27,8 @@ extension AppDelegate {
             if enabled && service.status == .requiresApproval { return nil }
             let failure = error as NSError
             NSLog("Qilan could not update its login item: %@ (%ld)", failure.domain, failure.code)
-            let operation = enabled ? "开启" : "关闭"
-            return "未能\(operation)登录时启动（\(failure.domain) \(failure.code)）。可在系统设置中查看登录项。"
+            let operation = AppLanguage.current == .english ? (enabled ? "enable" : "disable") : (enabled ? "开启" : "关闭")
+            return L("未能%@登录时启动（%@ %ld）。可在系统设置中查看登录项。", operation, failure.domain, failure.code)
         }
         return nil
     }
@@ -91,6 +91,7 @@ extension AppDelegate {
             return
         }
         if actions.isPresented { actions.dismiss() }
+        menuBar.closePanel()
         if let command = ScreenshotCommand(rawValue: target) {
             if screenshotEnabled, command == .capture || command == .color { recordLaunch(target) }
             runScreenshotCommand(command)
@@ -170,8 +171,8 @@ extension AppDelegate {
                         return
                     }
                     let alert = NSAlert()
-                    alert.messageText = "无法打开 " + installed.title
-                    alert.informativeText = error?.localizedDescription ?? "应用可能已移动或卸载。"
+                    alert.messageText = L("无法打开 ") + installed.title
+                    alert.informativeText = error?.localizedDescription ?? L("应用可能已移动或卸载。")
                     NSApp.activate(ignoringOtherApps: true)
                     alert.runModal()
                 }

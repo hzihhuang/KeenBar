@@ -1,18 +1,29 @@
 import FinderSync
 import SwiftUI
 
+extension View {
+    /// Shape only the keyboard focus ring. Keep the full mouse hit area
+    /// and the system's focus color, contrast settings and tab order.
+    func settingsFocus(cornerRadius: CGFloat = 8) -> some View {
+        contentShape(.focusEffect, RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
+    }
+}
+
 enum SettingsSection: String, CaseIterable {
     case general = "通用"
-    case apps = "应用"
     case searchTools = "搜索工具"
-    case actions = "快捷操作"
+    case apps = "应用"
     case clipboard = "剪贴板历史"
     case screenshot = "截图与贴图"
+    case actions = "快捷操作"
+    case menuBar = "菜单栏"
     case finder = "右键工具"
+    var title: String { L(rawValue) }
     var symbol: String {
         switch self {
         case .general: return "slider.horizontal.3"
         case .apps: return "square.grid.2x2.fill"
+        case .menuBar: return "menubar.rectangle"
         case .searchTools: return "text.magnifyingglass"
         case .actions: return "wand.and.stars"
         case .clipboard: return "doc.on.clipboard"
@@ -24,6 +35,7 @@ enum SettingsSection: String, CaseIterable {
         switch self {
         case .general: return .init(red: 0.29, green: 0.4, blue: 0.66)
         case .apps: return .indigo
+        case .menuBar: return .init(nsColor: .violet)
         case .searchTools: return .teal
         case .actions: return .init(nsColor: .violet)
         case .clipboard: return .orange
@@ -33,13 +45,14 @@ enum SettingsSection: String, CaseIterable {
     }
     var subtitle: String {
         switch self {
-        case .general: return "设置启动方式、外观和本机存储。"
-        case .apps: return "为应用配置快捷键，一键打开、切换或隐藏。"
-        case .searchTools: return "设置全局搜索快捷键，试用计算、换算和开发工具。"
-        case .actions: return "用同一个快捷键处理选中的文字、链接、图片和文件。"
-        case .clipboard: return "记录复制的内容，随时搜索和粘贴。"
-        case .screenshot: return "框选、标注、复制、贴图或保存截图。"
-        case .finder: return "在 Finder 中新建文件、打开终端和复制项目路径。"
+        case .general: return L("设置启动方式、语言、大小、外观和本机存储。")
+        case .apps: return L("为应用配置快捷键，一键打开、切换或隐藏。")
+        case .menuBar: return L("拖动图标分区，点按菜单栏的 ••• 查看折叠区。")
+        case .searchTools: return L("设置全局搜索快捷键，试用计算、换算和开发工具。")
+        case .actions: return L("用同一个快捷键处理选中的文字、链接、图片和文件。")
+        case .clipboard: return L("记录复制的内容，随时搜索和粘贴。")
+        case .screenshot: return L("框选、标注、复制、贴图或保存截图。")
+        case .finder: return L("在 Finder 中新建文件、打开终端和复制项目路径。")
         }
     }
 }
@@ -133,19 +146,19 @@ extension AppDelegate {
                 ScreenshotCommand(rawValue: target)?.historyStep == nil, hotkeys?.contains(target) != true
             {
                 Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange)
-                    .help("快捷键 \(shortcut.label) 已被占用，请尝试其他组合键。")
+                    .help(L("快捷键 %@ 已被占用，请尝试其他组合键。", shortcut.label))
             }
-            Button(shortcutCapture == target ? "请按组合键…" : bindings[target]?.label ?? "＋ 录入快捷键") {
+            Button(shortcutCapture == target ? L("请按组合键…") : bindings[target]?.label ?? L("＋ 录入快捷键")) {
                 self.setShortcutCapture(target)
                 self.changed()
-            }.help("按 Esc 取消，按退格键清除")
+            }.help(L("按 Esc 取消，按退格键清除"))
             if bindings[target] != nil {
                 Button {
                     self.clearShortcut(target)
                 } label: {
-                    Image(systemName: "xmark.circle.fill")
+                    Image(systemName: "xmark.circle.fill").contentShape(.focusEffect, Circle())
                 }
-                .buttonStyle(.plain).foregroundStyle(.secondary).help("清除快捷键")
+                .buttonStyle(.plain).foregroundStyle(.secondary).help(L("清除快捷键"))
             }
         }.controlSize(.small).fixedSize()
     }
@@ -155,11 +168,28 @@ struct SettingsView: View {
     @ObservedObject var app: AppDelegate
     @State private var finder = FinderOptions()
     private var page: SettingsSection { app.section }
+    private static let version: String = {
+        let value = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0"
+        let parts = value.split(separator: ".")
+        return parts.count == 3 && parts.last == "0" ? parts.prefix(2).joined(separator: ".") : value
+    }()
 
     var body: some View {
+        ScaledInterface(size: app.interfaceSize) {
+            settingsLayout
+                .textFieldStyle(.roundedBorder)
+        }
+        .id(app.language)
+        .ignoresSafeArea()
+        .onAppear {
+            do { finder = try app.finderOptions() } catch { app.changed(error.localizedDescription) }
+        }
+    }
+
+    private var settingsLayout: some View {
         GeometryReader { geometry in
             HStack(spacing: 0) {
-                sidebar.frame(width: max(164, min(250, geometry.size.width * 0.285)))
+                sidebar.frame(width: max(app.language == .english ? 196 : 164, min(250, geometry.size.width * 0.285)))
                 VStack(spacing: 12) {
                     hero
                     if !app.notice.isEmpty {
@@ -169,7 +199,7 @@ struct SettingsView: View {
                             Button {
                                 app.changed()
                             } label: {
-                                Image(systemName: "xmark")
+                                Image(systemName: "xmark").settingsFocus(cornerRadius: 4)
                             }.buttonStyle(.plain)
                         }.padding(.horizontal, 20)
                     }
@@ -178,6 +208,7 @@ struct SettingsView: View {
                             switch page {
                             case .general: GeneralSettings(app: app)
                             case .apps: ApplicationSettings(app: app)
+                            case .menuBar: MenuBarSettings(app: app)
                             case .searchTools: SearchToolsSettings(app: app)
                             case .actions: QuickActionSettings(app: app)
                             case .clipboard: ClipboardSettings(app: app)
@@ -187,7 +218,7 @@ struct SettingsView: View {
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(.horizontal, max(16, min(32, geometry.size.width * 0.032))).padding(.bottom, 24)
-                    }.id(page)
+                    }.settingsFocus(cornerRadius: 12).id(page)
                 }
             }.padding(9)
         }
@@ -199,34 +230,22 @@ struct SettingsView: View {
                 ],
                 startPoint: .topLeading, endPoint: .bottomTrailing)
         )
-        .ignoresSafeArea()
-        .onAppear {
-            do { finder = try app.finderOptions() } catch { app.changed(error.localizedDescription) }
-        }
     }
 
     private var sidebar: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            ForEach(SettingsSection.allCases, id: \.self) { section in
-                if section == .apps {
-                    Text("功能").font(.caption.bold()).foregroundStyle(.secondary).padding(.leading, 10).padding(.top, 20)
-                        .padding(.bottom, 4)
-                }
-                Button {
-                    app.select(section)
-                } label: {
-                    HStack(spacing: 10) {
-                        Badge(symbol: section.symbol, color: section.color, size: 23)
-                        Text(section.rawValue).fontWeight(page == section ? .bold : .medium)
-                        Spacer()
-                    }
-                    .padding(.horizontal, 10).frame(height: 43).contentShape(Rectangle())
-                    .background(
-                        page == section ? Color(nsColor: .selectedWash) : .clear, in: RoundedRectangle(cornerRadius: 9))
-                }
-                .buttonStyle(.plain)
+        VStack(alignment: .leading, spacing: 8) {
+            ScrollView {
+                navigationItems
+            }.settingsFocus(cornerRadius: 10).scrollBounceBehavior(.basedOnSize)
+            HStack(spacing: 6) {
+                Image(nsImage: NSApp.applicationIconImage).resizable().scaledToFit()
+                    .frame(width: 22, height: 22).accessibilityHidden(true)
+                Text(L("启览")).fontWeight(.medium)
+                Text(verbatim: "v" + Self.version).monospacedDigit()
             }
-            Spacer()
+            .font(.system(size: 12))
+            .foregroundStyle(.secondary)
+            .padding(.leading, 10).padding(.bottom, 12)
         }
         .padding(.top, 56).padding(.horizontal, 14)
         .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 19))
@@ -234,16 +253,43 @@ struct SettingsView: View {
         .shadow(color: .black.opacity(0.10), radius: 10, y: 3)
     }
 
+    private var navigationItems: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            ForEach(SettingsSection.allCases, id: \.self) { section in
+                if section == .searchTools {
+                    Text(L("功能")).font(.caption.bold()).foregroundStyle(.secondary).padding(.leading, 10).padding(.top, 20)
+                        .padding(.bottom, 4)
+                }
+                Button {
+                    app.select(section)
+                } label: {
+                    HStack(spacing: 10) {
+                        Badge(symbol: section.symbol, color: section.color, size: 23)
+                        Text(section.title).fontWeight(page == section ? .bold : .medium).lineLimit(1).minimumScaleFactor(0.86)
+                        Spacer()
+                    }
+                    .padding(.horizontal, 10).frame(height: 43).contentShape(Rectangle())
+                    .background(
+                        page == section ? Color(nsColor: .selectedWash) : .clear, in: RoundedRectangle(cornerRadius: 9))
+                    .settingsFocus(cornerRadius: 9)
+                }
+                .buttonStyle(.plain)
+            }
+        }
+    }
+
     private var hero: some View {
         VStack(spacing: 6) {
             Badge(symbol: page.symbol, color: page.color, size: 46)
-            Text(page.rawValue).font(.system(size: 23, weight: .bold)).padding(.top, 3)
+            Text(page.title).font(.system(size: 23, weight: .bold)).padding(.top, 3)
             Text(page.subtitle).font(.system(size: 12, weight: .medium)).foregroundStyle(.secondary)
+                .multilineTextAlignment(.center).padding(.horizontal, 18)
         }.frame(maxWidth: .infinity)
             .overlay(alignment: .topTrailing) {
                 if page != .general {
-                    Toggle(page == .searchTools ? "启用全局搜索" : "启用" + page.rawValue, isOn: enabled).labelsHidden().toggleStyle(.switch).padding(
+                    Toggle(page == .searchTools ? L("启用全局搜索") : L("启用") + page.title, isOn: enabled).labelsHidden().toggleStyle(.switch).padding(
                         .trailing, 28)
+                        .disabled(page == .menuBar && app.menuBar.savingDraft)
                 }
             }
             .padding(.top, 55).padding(.bottom, 20)
@@ -256,6 +302,7 @@ struct SettingsView: View {
                 case .general: return true
                 case .searchTools: return app.launcherEnabled
                 case .apps: return app.appsEnabled
+                case .menuBar: return app.menuBar.enabled
                 case .actions: return app.actionsEnabled
                 case .clipboard: return app.history.recording
                 case .screenshot: return app.screenshotEnabled
@@ -266,6 +313,7 @@ struct SettingsView: View {
                 app.setShortcutCapture(nil)
                 switch page {
                 case .apps: app.setAppsEnabled(on)
+                case .menuBar: app.menuBar.setEnabled(on)
                 case .actions: app.setActionsEnabled(on)
                 case .clipboard: app.record(on)
                 case .screenshot: app.setScreenshotEnabled(on)

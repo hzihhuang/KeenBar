@@ -7,6 +7,8 @@ import UniformTypeIdentifiers
     private var commands: [Int: FinderRequest] = [:]
     private var terminalIcon: NSImage?
     private var fileIcons: [String: NSImage] = [:]
+    private lazy var createIcon = actionIcon("doc.badge.plus")
+    private lazy var copyIcon = actionIcon("doc.on.doc")
     private var nextTag = 1
     override init() {
         super.init()
@@ -34,6 +36,7 @@ import UniformTypeIdentifiers
     @objc private func refresh() {
         do {
             let config = try JSONDecoder().decode(FinderOptions.self, from: Data(contentsOf: FinderFiles.config))
+            AppLanguage.current = config.language ?? .chinese
             options = config
         }
         catch {
@@ -68,8 +71,8 @@ import UniformTypeIdentifiers
                 for template in options.templates {
                     add(template.title, to: sub, operation: .create, template: template.id, image: fileIcon(for: template.fileExtension))
                 }
-                let item = menu.addItem(withTitle: "新建文件", action: nil, keyEquivalent: "")
-                item.image = NSImage(systemSymbolName: "doc.badge.plus", accessibilityDescription: nil)
+                let item = menu.addItem(withTitle: L("新建文件"), action: nil, keyEquivalent: "")
+                item.image = createIcon
                 item.submenu = sub
             case .terminal where paths.count == 1 && options.openTerminal:
                 if terminalIcon == nil {
@@ -86,14 +89,44 @@ import UniformTypeIdentifiers
                         terminalIcon?.size = size
                     }
                 }
-                add("在" + options.terminal.title + "打开", to: menu, operation: .terminal, image: terminalIcon)
+                add(L("在%@打开", options.terminal.displayTitle), to: menu, operation: .terminal, image: terminalIcon)
             case .copy where options.copyPath:
-                add("拷贝文件位置", to: menu, operation: .copy,
-                    image: NSImage(systemSymbolName: "doc.on.doc", accessibilityDescription: nil).flatMap { menuIcon($0) })
+                add(L("拷贝文件位置"), to: menu, operation: .copy, image: copyIcon)
             default: break
             }
         }
         return menu.items.isEmpty ? nil : menu
+    }
+
+    // Finder receives a rendered image across the extension boundary.
+    // Bake in the white ink so it can't be retinted as a black template.
+    private func actionIcon(_ name: String) -> NSImage? {
+        guard let symbol = NSImage(systemSymbolName: name, accessibilityDescription: nil) else { return nil }
+        let config = NSImage.SymbolConfiguration(pointSize: 14, weight: .medium)
+        let source = symbol.withSymbolConfiguration(config) ?? symbol
+        let size = NSSize(width: 16, height: 16)
+        let white = NSImage(size: size, flipped: false) { bounds in
+            let scale = 15 / max(source.size.width, source.size.height, 1)
+            let w = source.size.width * scale, h = source.size.height * scale
+            source.draw(in: NSRect(x: bounds.midX - w / 2, y: bounds.midY - h / 2, width: w, height: h))
+            NSColor.white.setFill()
+            bounds.fill(using: .sourceIn)
+            return true
+        }
+        // A soft edge keeps white strokes legible on light menus too.
+        let outlined = NSImage(size: size, flipped: false) { bounds in
+            let shadow = NSShadow()
+            shadow.shadowOffset = .zero
+            shadow.shadowBlurRadius = 1
+            shadow.shadowColor = NSColor.black.withAlphaComponent(0.5)
+            shadow.set()
+            white.draw(in: bounds)
+            return true
+        }
+        let rendered = outlined.tiffRepresentation.flatMap { NSImage(data: $0) }
+        rendered?.size = size
+        rendered?.isTemplate = false
+        return rendered
     }
 
     private func fileIcon(for fileExtension: String) -> NSImage? {

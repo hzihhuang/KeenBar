@@ -3,11 +3,11 @@ import AppKit
 extension ClipboardHistory.Kind {
     var label: String {
         switch self {
-        case .text: return "文本"
-        case .link: return "链接"
-        case .image: return "图片"
-        case .video: return "视频"
-        case .file: return "文件"
+        case .text: return L("文本")
+        case .link: return L("链接")
+        case .image: return L("图片")
+        case .video: return L("视频")
+        case .file: return L("文件")
         }
     }
     var symbol: String {
@@ -26,8 +26,8 @@ final class ClipPreview: NSView {
     private let text = NSTextView()
     private let cover = NSImageView()
     private let source = NSImageView()
-    private let heading = NSTextField(labelWithString: "详细信息")
-    private let labels = ["来源", "类型", "复制时间"].map { NSTextField(labelWithString: $0) }
+    private let heading = NSTextField(labelWithString: L("详细信息"))
+    private let labels = [L("来源"), L("类型"), L("复制时间")].map { NSTextField(labelWithString: $0) }
     private let values = (0..<3).map { _ in NSTextField(labelWithString: "") }
     private let stats = (0..<3).map { _ in NSTextField(labelWithString: "") }
     private var task: Task<Void, Never>?
@@ -136,10 +136,10 @@ final class ClipPreview: NSView {
         scroll.isHidden = false
         text.string = entry.text
         text.scrollToBeginningOfDocument(nil)
-        values[0].stringValue = entry.source ?? "未知"
-        values[0].toolTip = entry.source.map { entry.sourceApprox ? "复制时的前台 App：" + $0 : $0 }
+        values[0].stringValue = entry.displaySource ?? L("未知")
+        values[0].toolTip = entry.displaySource.map { entry.sourceApprox ? L("复制时的前台 App：") + $0 : $0 }
         values[1].stringValue = entry.kind.label
-        values[2].stringValue = entry.time.formatted(.dateTime.month().day().hour().minute())
+        values[2].stringValue = entry.time.formatted(.dateTime.locale(AppLanguage.current.locale).month().day().hour().minute())
         if let id = entry.sourceBundleID, let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: id) {
             source.image = app.iconCache.icon(at: url)
         }
@@ -158,7 +158,7 @@ final class ClipPreview: NSView {
                     }
                     let breaks = body.lazy.filter(\.isNewline).count
                     return [
-                        ("字符数", body.count.formatted()), ("词数", words.formatted()), ("行数", (breaks + 1).formatted()),
+                        (L("字符数"), body.count.formatted()), (L("词数"), words.formatted()), (L("行数"), (breaks + 1).formatted()),
                     ]
                 }.value
                 if !Task.isCancelled { self.metrics(counts) }
@@ -173,12 +173,12 @@ final class ClipPreview: NSView {
                 self.scroll.isHidden = true
             }
             var info = [(String, String)]()
-            if let w = details.width, let h = details.height { info.append(("分辨率", "\(w) × \(h)")) }
+            if let w = details.width, let h = details.height { info.append((L("分辨率"), "\(w) × \(h)")) }
             if let bytes = details.bytes {
-                info.append(("大小", ByteCountFormatter.string(fromByteCount: Int64(bytes), countStyle: .file)))
+                info.append((L("大小"), ByteCountFormatter.string(fromByteCount: Int64(bytes), countStyle: .file)))
             }
             if let duration = details.duration {
-                info.append(("时长", String(format: "%d:%02d", Int(duration) / 60, Int(duration) % 60)))
+                info.append((L("时长"), String(format: "%d:%02d", Int(duration) / 60, Int(duration) % 60)))
             }
             self.metrics(info)
         }

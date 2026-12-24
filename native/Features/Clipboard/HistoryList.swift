@@ -34,12 +34,12 @@ extension PaletteView {
         configureFavorite(sender, saved: saved)
         PaletteMotion.pop(sender, emphasizing: saved)
         if app.history.prune() || filter.selectedSegment == 1 { update() }
-        showNotice(saved ? "已收藏" : "已取消收藏")
+        showNotice(saved ? L("已收藏") : L("已取消收藏"))
         focusSearch()
     }
 
     func configureFavorite(_ button: NSButton, saved: Bool) {
-        button.toolTip = saved ? "取消收藏" : "收藏"
+        button.toolTip = saved ? L("取消收藏") : L("收藏")
         button.image = NSImage(systemSymbolName: saved ? "star.fill" : "star", accessibilityDescription: button.toolTip)
         button.contentTintColor = saved ? .systemOrange : .detailInk
     }
@@ -48,24 +48,24 @@ extension PaletteView {
         guard managing, let cell = table.view(atColumn: 0, row: table.selectedRow, makeIfNecessary: false) as? PaletteCell,
               cell.copyItem.identifier?.rawValue == id else { return }
         let button = cell.copyItem
-        button.image = NSImage(systemSymbolName: "checkmark", accessibilityDescription: "已复制")
+        button.image = NSImage(systemSymbolName: "checkmark", accessibilityDescription: L("已复制"))
         button.contentTintColor = .violet
         PaletteMotion.pop(button, emphasizing: true)
         try? await Task.sleep(for: .seconds(1.15))
         guard button.identifier?.rawValue == id else { return }
-        button.image = NSImage(systemSymbolName: "doc.on.doc", accessibilityDescription: "复制")
+        button.image = NSImage(systemSymbolName: "doc.on.doc", accessibilityDescription: L("复制"))
         button.contentTintColor = .detailInk
     }
     @objc func removeItem(_ sender: NSButton) {
         guard let id = sender.identifier?.rawValue, let window else { return }
-        app.confirmDestructiveAction(in: window, title: "删除这条记录？", detail: "记录和关联的历史数据将从本机移除。", button: "删除") {
+        app.confirmDestructiveAction(in: window, title: L("删除这条记录？"), detail: L("记录和关联的历史数据将从本机移除。"), button: L("删除")) {
             [weak self] ok in
             guard let self, ok else { return }
             do {
                 try self.app.history.remove(id)
                 self.app.refreshViews()
-                self.showNotice(self.app.history.canUndoDeletion ? "已删除，15 秒内可撤销" : "已删除")
-            } catch { self.showNotice("删除失败，请检查存储目录。") }
+                self.showNotice(self.app.history.canUndoDeletion ? L("已删除，15 秒内可撤销") : L("已删除"))
+            } catch { self.showNotice(L("删除失败，请检查存储目录。")) }
         }
     }
 
@@ -86,7 +86,7 @@ extension PaletteView {
         let text = query.split(whereSeparator: \.isWhitespace).joined(separator: " ")
         let active = history.recording || managing
         let indexing = history.setImageSearchActive(active && !text.isEmpty)
-        statusText = indexing ? "正在识别图片文字…" : page.title
+        statusText = indexing ? L("正在识别图片文字…") : page.title
         let offset = refresh ? 0 : clips.count
         let selectedID = newQuery ? nil : selection?.id
         let pageSize = ClipboardHistory.pageSize
@@ -105,7 +105,7 @@ extension PaletteView {
             clips = []
             rows = []
             total = 0
-            empty.stringValue = "正在搜索…"
+            empty.stringValue = L("正在搜索…")
             reload()
         }
         let kinds = Set(
@@ -121,12 +121,6 @@ extension PaletteView {
             self.present(page, count: count, refresh: refresh, selectedID: selectedID)
         }
     }
-
-    private static let dayFormatter: DateFormatter = {
-        let formatter = DateFormatter()
-        formatter.dateFormat = "yyyy 年 M 月 d 日"
-        return formatter
-    }()
 
     func present(_ page: [ClipboardHistory.Entry], count: Int, refresh: Bool, selectedID: String?) {
         let removal = refresh && count < total
@@ -146,7 +140,7 @@ extension PaletteView {
             if !managing && (last == nil || !calendar.isDate(last!, inSameDayAs: clip.time)) {
                 let day =
                     calendar.isDateInToday(clip.time)
-                    ? "今天" : calendar.isDateInYesterday(clip.time) ? "昨天" : Self.dayFormatter.string(from: clip.time)
+                    ? L("今天") : calendar.isDateInYesterday(clip.time) ? L("昨天") : clip.time.formatted(.dateTime.locale(AppLanguage.current.locale).year().month().day())
                 rows.append(.section(day))
             }
             rows.append(.clip(clip))
@@ -158,9 +152,9 @@ extension PaletteView {
             batchIDs.removeAll { !available.contains($0) }
         }
         total = count
-        caption.stringValue = "\(total) 条"
+        caption.stringValue = total == 1 ? L("1 条") : L("%ld 条", total)
         empty.stringValue =
-            !managing && !app.history.recording ? "剪贴板历史已暂停\n请在设置中开启记录。" : query.isEmpty && historyFilters.scope.isEmpty ? "暂无记录" : "没有匹配的历史记录"
+            !managing && !app.history.recording ? L("剪贴板历史已暂停\n请在设置中开启记录。") : query.isEmpty && historyFilters.scope.isEmpty ? L("暂无记录") : L("没有匹配的历史记录")
         reload(selectedID: nextSelection, top: refresh && nextSelection == nil, replacing: previous)
         busy = false
     }

@@ -13,6 +13,7 @@ dest="build/启览.app"
 bundle="$stage/启览.app"
 mkdir -p "$bundle/Contents/MacOS" "$bundle/Contents/Resources"
 cp native/Info.plist "$bundle/Contents/"
+/usr/bin/plutil -convert binary1 -o "$bundle/Contents/Resources/English.strings" native/Resources/English.strings
 minimum_macos=$(/usr/bin/plutil -extract LSMinimumSystemVersion raw "$bundle/Contents/Info.plist")
 sdk=${QILAN_SDK:-macosx}
 sdk_path=$(xcrun --sdk "$sdk" --show-sdk-path)
@@ -21,18 +22,20 @@ sdk_flags=(-sdk "$sdk_path")
 if (( ${sdk_version%%.*} >= 26 )); then
   sdk_flags+=(-D QILAN_HAS_MACOS26_CAPTURE_API)
 fi
+app_icon=$(/usr/bin/plutil -extract CFBundleIconFile raw "$bundle/Contents/Info.plist")
 xcrun swift "${swift_flags[@]}" scripts/build-icons.swift \
-  "$bundle/Contents/Resources/Qilan.icns" "$bundle/Contents/Resources/StatusIcon.png"
+  "$bundle/Contents/Resources/$app_icon" "$bundle/Contents/Resources/StatusIcon.png"
 xcrun --sdk "$sdk" swiftc -O -whole-module-optimization -swift-version 5 "${sdk_flags[@]}" -parse-as-library -D QILAN_OCR_WORKER \
   -target "$(uname -m)-apple-macosx${minimum_macos}" "${swift_flags[@]}" \
   native/Features/OCR/OCR.swift -o "$bundle/Contents/MacOS/QilanOCR"
 /usr/bin/codesign --force --sign "$identity" --timestamp=none --identifier local.study.qilan.ocr "$bundle/Contents/MacOS/QilanOCR"
 extension="$bundle/Contents/PlugIns/FinderTools.appex"
-mkdir -p "$extension/Contents/MacOS"
+mkdir -p "$extension/Contents/MacOS" "$extension/Contents/Resources"
+cp "$bundle/Contents/Resources/English.strings" "$extension/Contents/Resources/"
 cp native/FinderTools/Info.plist "$extension/Contents/"
 xcrun --sdk "$sdk" swiftc -O -whole-module-optimization -swift-version 5 "${sdk_flags[@]}" -parse-as-library -application-extension \
   -target "$(uname -m)-apple-macosx${minimum_macos}" "${swift_flags[@]}" \
-  native/FinderMenu.swift native/FinderTools/FinderSync.swift -Xlinker -e -Xlinker _NSExtensionMain \
+  native/Shared/Localization.swift native/FinderMenu.swift native/FinderTools/FinderSync.swift -Xlinker -e -Xlinker _NSExtensionMain \
   -o "$extension/Contents/MacOS/FinderTools"
 /usr/bin/codesign --force --sign "$identity" --timestamp=none --entitlements native/FinderTools/Entitlements.plist "$extension"
 # The macOS 26 screenshot branch references Objective-C classes absent on macOS 15.

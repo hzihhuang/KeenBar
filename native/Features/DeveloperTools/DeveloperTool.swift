@@ -8,7 +8,9 @@ enum DeveloperTool: String, CaseIterable {
         self.init(rawValue: String(command.dropFirst(6)))
     }
 
-    var title: String {
+    var title: String { L(titleKey) }
+
+    var titleKey: String {
         switch self {
         case .json: return "JSON 工具"
         case .jwt: return "JWT 解析"
@@ -60,25 +62,25 @@ enum DeveloperTool: String, CaseIterable {
         case .color: return "rgba(255, 87, 51, .5)"
         case .url: return "url hello%20world"
         case .qr: return "qr https://example.com"
-        case .diff: return "diff 旧标题 | 新标题"
+        case .diff: return L("diff 旧标题 | 新标题")
         default: return example
         }
     }
 
     var instruction: String {
         switch self {
-        case .words: return "输入 words 加空格和内容，可统计字数、转拼音或转换变量名。"
-        case .jwt: return "仅在本机查看 JWT 的内容和过期时间，不验证签名。"
-        case .path: return "粘贴本地绝对路径或 ~/ 开头的路径，可打开或在访达中显示。"
-        case .json: return "直接粘贴 JSON 对象或数组，或输入 json 加空格和内容。"
-        case .base64: return "粘贴 Base64 自动解码。输入普通文本后按 ⌘B，或输入 base64 加空格和原文即可编码。"
-        case .url: return "粘贴含 % 转义的内容即可解码。输入 url 加空格和原文即可编码。"
-        case .qr: return "直接粘贴网页链接，或输入 qr 加空格和文字，回车复制二维码。"
-        case .diff: return "选择两条历史文本，或在左右两栏分别粘贴旧版和新版。"
-        case .timestamp: return "输入 10 位秒或 13 位毫秒时间戳，切换日期显示格式。"
-        case .time: return "输入 time 获取当前时间戳，可切换秒和毫秒。"
-        case .uuid: return "输入 uuid 生成标识符，回车复制。"
-        case .color: return "直接输入 HEX、RGB、RGBA、HSL 或 HSLA 色值。转换时保留透明度。"
+        case .words: return L("输入 words 加空格和内容，可统计字数、转拼音或转换变量名。")
+        case .jwt: return L("仅在本机查看 JWT 的内容和过期时间，不验证签名。")
+        case .path: return L("粘贴本地绝对路径或 ~/ 开头的路径，可打开或在访达中显示。")
+        case .json: return L("直接粘贴 JSON 对象或数组，或输入 json 加空格和内容。")
+        case .base64: return L("粘贴 Base64 自动解码。输入普通文本后按 ⌘B，或输入 base64 加空格和原文即可编码。")
+        case .url: return L("粘贴含 % 转义的内容即可解码。输入 url 加空格和原文即可编码。")
+        case .qr: return L("直接粘贴网页链接，或输入 qr 加空格和文字，回车复制二维码。")
+        case .diff: return L("选择两条历史文本，或在左右两栏分别粘贴旧版和新版。")
+        case .timestamp: return L("输入 10 位秒或 13 位毫秒时间戳，切换日期显示格式。")
+        case .time: return L("输入 time 获取当前时间戳，可切换秒和毫秒。")
+        case .uuid: return L("输入 uuid 生成标识符，回车复制。")
+        case .color: return L("直接输入 HEX、RGB、RGBA、HSL 或 HSLA 色值。转换时保留透明度。")
         }
     }
 
@@ -86,14 +88,14 @@ enum DeveloperTool: String, CaseIterable {
 
     var options: [String] {
         switch self {
-        case .time: return ["秒", "毫秒"]
-        case .timestamp: return ["本地时间", "UTC", "ISO 8601"]
-        case .json: return ["格式化", "压缩", "转义", "去转义", "TypeScript"]
-        case .words: return ["统计", "拼音", "驼峰", "下划线", "短横线"]
-        case .base64, .url: return ["编码", "解码"]
-        case .uuid: return ["小写", "大写"]
+        case .time: return [L("秒"), L("毫秒")]
+        case .timestamp: return [L("本地时间"), "UTC", "ISO 8601"]
+        case .json: return [L("格式化"), L("压缩"), L("转义"), L("去转义"), "TypeScript"]
+        case .words: return [L("统计"), L("拼音"), L("驼峰"), L("下划线"), L("短横线")]
+        case .base64, .url: return [L("编码"), L("解码")]
+        case .uuid: return [L("小写"), L("大写")]
         case .color: return CSSColor.Format.allCases.map(\.rawValue)
-        case .diff: return ["历史记录", "手动输入"]
+        case .diff: return [L("历史记录"), L("手动输入")]
         default: return []
         }
     }
@@ -221,26 +223,26 @@ enum DeveloperTool: String, CaseIterable {
             }
             guard !encoded.isEmpty, let bytes = Data(base64Encoded: encoded),
                   let text = String(data: bytes, encoding: .utf8) else {
-                return .problem("无法解码为 UTF-8 文本，请检查 Base64 内容。")
+                return .problem(L("无法解码为 UTF-8 文本，请检查 Base64 内容。"))
             }
             return .text(text)
         case .uuid: return .text(mode == 0 ? input.lowercased() : input.uppercased())
         case .timestamp:
-            guard let number = Int64(input) else { return .problem("时间戳格式不正确。") }
+            guard let number = Int64(input) else { return .problem(L("时间戳格式不正确。")) }
             let milliseconds = input.count == 13
             let date = Date(timeIntervalSince1970: Double(number) / (milliseconds ? 1000 : 1))
             return .text(Self.dateString(date, mode: mode, milliseconds: milliseconds))
         case .time: return .text(Self.timestamp(Date(), milliseconds: mode == 1))
         case .color:
             guard let color = CSSColor(input) else {
-                return .problem("请补全色值，例如 rgb(255, 87, 51) 或 hsla(12, 100%, 60%, 0.5)。\n透明度可填 0 到 1 的小数或百分比。")
+                return .problem(L("请补全色值，例如 rgb(255, 87, 51) 或 hsla(12, 100%, 60%, 0.5)。\n透明度可填 0 到 1 的小数或百分比。"))
             }
             return .text(color.value(CSSColor.Format.allCases[mode]))
         case .jwt: return TextTools.transform(.jwt, input)
         case .words: return TextTools.transform(TextTools.words[mode], input)
         case .path:
             guard let url = TextTools.path(input), FileManager.default.fileExists(atPath: url.path) else {
-                return .problem("未找到对应的本地文件或目录。")
+                return .problem(L("未找到对应的本地文件或目录。"))
             }
             return .text(url.path)
         case .json, .qr, .diff, .url:

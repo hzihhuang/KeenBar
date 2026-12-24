@@ -22,27 +22,27 @@ import CoreText
     var hasSelection: Bool { selected != nil }
     var dragging: Bool { anchor != nil }
     var status: String {
-        if failed { return "识别失败，请关闭后重试" + (canExport ? "" : " · 打码完成前暂停输出") }
-        if task != nil { return "正在本机识别选区…" }
+        if failed { return L("识别失败，请关闭后重试") + (canExport ? "" : L(" · 打码完成前暂停输出")) }
+        if task != nil { return L("正在本机识别选区…") }
         if let feedback { return feedback }
         var parts: [String] = []
         if let masks {
             if masks.isEmpty {
-                parts.append("未遮盖任何区域，请核对")
+                parts.append(L("未遮盖任何区域，请核对"))
             } else {
-                parts.append("已遮盖 \(masks.count) 处 · 点 × 移除")
+                parts.append(L("已遮盖 %ld 处 · 点 × 移除", masks.count))
             }
         }
         if reading {
             if !canCopy {
-                parts.append("没有可选取的文字")
+                parts.append(L("没有可选取的文字"))
             } else if let selected {
-                parts.append("已选 \(selected.count) 个字符 · ⌘C 复制")
+                parts.append(L("已选 %ld 个字符 · ⌘C 复制", selected.count))
             } else {
-                parts.append("点按选行，拖动选字 · ⌘A 全选 · Esc 退出选字")
+                parts.append(L("点按选行，拖动选字 · ⌘A 全选 · Esc 退出选字"))
             }
         } else if redacting {
-            parts.append("再次点击智能打码可关闭")
+            parts.append(L("再次点击智能打码可关闭"))
         }
         return parts.joined(separator: "    ")
     }
@@ -201,7 +201,7 @@ import CoreText
         guard canCopy else { return }
         let range = selected ?? characters.indices
         let value = String(characters[range])
-        feedback = write(value) ? "已复制 \(range.count) 个字符 · 可继续选字，Esc 退出选字" : "无法写入剪贴板，请重试"
+        feedback = write(value) ? L("已复制 %ld 个字符 · 可继续选字，Esc 退出选字", range.count) : L("无法写入剪贴板，请重试")
     }
 
     private func closeBox(_ rect: CGRect) -> CGRect {

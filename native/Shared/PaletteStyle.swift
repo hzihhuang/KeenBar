@@ -55,12 +55,12 @@ final class PaletteCell: NSTableCellView {
         trailing.font = .systemFont(ofSize: 12)
         trailing.textColor = .detailInk
         icon.contentTintColor = .detailInk
-        copyItem.image = NSImage(systemSymbolName: "doc.on.doc", accessibilityDescription: "复制")
-        copyItem.toolTip = "复制"
-        remove.toolTip = "删除"
-        remove.image = NSImage(systemSymbolName: "trash", accessibilityDescription: "删除")
+        copyItem.image = NSImage(systemSymbolName: "doc.on.doc", accessibilityDescription: L("复制"))
+        copyItem.toolTip = L("复制")
+        remove.toolTip = L("删除")
+        remove.image = NSImage(systemSymbolName: "trash", accessibilityDescription: L("删除"))
         remove.contentTintColor = .systemRed
-        pin.image = NSImage(systemSymbolName: "pin.fill", accessibilityDescription: "已置顶")
+        pin.image = NSImage(systemSymbolName: "pin.fill", accessibilityDescription: L("已置顶"))
         pin.contentTintColor = .violet
         pin.isHidden = true
         [icon, title, trailing, pin, copyItem, favorite, remove].forEach(addSubview)

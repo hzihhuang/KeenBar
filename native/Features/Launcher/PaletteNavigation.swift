@@ -5,12 +5,12 @@ enum PalettePage: String {
 
     var title: String {
         switch self {
-        case .launcher: return "全局搜索"
-        case .clipboard: return "剪贴板历史"
-        case .favorites: return "剪贴板收藏"
-        case .shotHistory: return "截图历史"
-        case .colorHistory: return "历史色板"
-        case .actions: return "快捷操作"
+        case .launcher: return L("全局搜索")
+        case .clipboard: return L("剪贴板历史")
+        case .favorites: return L("剪贴板收藏")
+        case .shotHistory: return L("截图历史")
+        case .colorHistory: return L("历史色板")
+        case .actions: return L("快捷操作")
         }
     }
 
@@ -196,7 +196,7 @@ extension PaletteView {
             return await self.useScreenshot(id, copy: copy)
         }, sample: { [weak self] in self?.sampleLibraryColor() },
            copy: { [weak self] in self?.copySwatch($0) ?? false })
-        let host = NSHostingView(rootView: content)
+        let host = NSHostingView(rootView: content.environment(\.locale, AppLanguage.current.locale))
         host.sizingOptions = []
         libraryView = host
         bodyView.addSubview(host)

@@ -5,18 +5,18 @@ final class HistoryPanel: NSPanel {
     var onDismiss: (() -> Void)?
     override var canBecomeKey: Bool { true }
 
-    init<Content: View>(title: String, size: CGSize, screen: NSScreen?, content: Content) {
-        super.init(contentRect: CGRect(origin: .zero, size: size), styleMask: [.titled, .closable, .resizable],
+    init<Content: View>(title: String, interfaceSize: InterfaceSize, screen: NSScreen?, content: Content) {
+        super.init(contentRect: CGRect(origin: .zero, size: interfaceSize.scaled(760, 530)), styleMask: [.titled, .closable, .resizable],
                    backing: .buffered, defer: false)
         self.title = title
         isReleasedWhenClosed = false
         hidesOnDeactivate = false
         level = .floating
         collectionBehavior = [.moveToActiveSpace, .fullScreenAuxiliary]
-        let host = NSHostingView(rootView: content)
+        let host = NSHostingView(rootView: ScaledInterface(size: interfaceSize) { content })
         host.sizingOptions = []
         contentView = host
-        minSize = CGSize(width: 460, height: 330)
+        minSize = interfaceSize.scaled(460, 330)
         if let frame = (screen ?? NSScreen.main)?.visibleFrame {
             setFrameOrigin(CGPoint(x: frame.midX - self.frame.width / 2, y: frame.midY - self.frame.height / 2))
         }
@@ -48,21 +48,21 @@ struct ScreenshotGallery: View {
         let items = records ?? Array(history.records.reversed())
         VStack(spacing: 0) {
             HStack {
-                Text("\(items.count) 张").font(.headline).monospacedDigit()
+                Text(items.count == 1 ? L("1 张") : L("%ld 张", items.count)).font(.headline).monospacedDigit()
                 Spacer()
                 if failed {
-                    Text("未能读取或复制截图，请重试").foregroundStyle(.red)
+                    Text(L("未能读取或复制截图，请重试")).foregroundStyle(.red)
                 } else if copied != nil {
-                    Text("已复制截图").foregroundStyle(Color(nsColor: .violet))
+                    Text(L("已复制截图")).foregroundStyle(Color(nsColor: .violet))
                 } else {
-                    Text(inCapture ? "点击缩略图回到截图编辑" : "点击缩略图贴到屏幕，或点击复制按钮")
+                    Text(inCapture ? L("点击缩略图回到截图编辑") : L("点击缩略图贴到屏幕，或点击复制按钮"))
                         .foregroundStyle(.secondary)
                 }
             }.padding(.horizontal, 18).frame(height: 46)
             Divider()
             if items.isEmpty {
-                ContentUnavailableView(history.records.isEmpty ? "暂无截图" : "没有匹配的截图", systemImage: "photo.on.rectangle",
-                    description: Text(history.records.isEmpty ? "复制、保存或贴出的图片会显示在这里。" : "试试今天、昨天、日期或时间。"))
+                ContentUnavailableView(history.records.isEmpty ? L("暂无截图") : L("没有匹配的截图"), systemImage: "photo.on.rectangle",
+                    description: Text(history.records.isEmpty ? L("复制、保存或贴出的图片会显示在这里。") : L("试试今天、昨天、日期或时间。")))
             } else {
                 ScrollViewReader { proxy in
                     let grid = columns.map { Array(repeating: GridItem(.flexible(), spacing: 12), count: $0) }
@@ -75,7 +75,7 @@ struct ScreenshotGallery: View {
                                         ScreenshotTile(history: history, id: item.id, selected: selected == item.id.uuidString)
                                             .overlay { if loading == item.id { ProgressView().controlSize(.small) } }
                                     }.buttonStyle(.plain)
-                                        .help(inCapture ? "回看并编辑" : "贴图")
+                                        .help(inCapture ? L("回看并编辑") : L("贴图"))
                                         .onDrag { dragScreenshot(item.id) }
                                     HStack {
                                         Text(item.date, format: .dateTime.month().day().hour().minute()).lineLimit(1)
@@ -84,14 +84,14 @@ struct ScreenshotGallery: View {
                                         if let openActions {
                                             Button { openActions(item.id.uuidString) } label: {
                                                 Image(systemName: "ellipsis").frame(width: 20, height: 20)
-                                            }.buttonStyle(.borderless).help("这张截图的快捷操作")
+                                            }.buttonStyle(.borderless).help(L("这张截图的快捷操作"))
                                         }
                                         if !inCapture {
                                             Button { choose(item.id, copy: true) } label: {
                                                 Image(systemName: copied == item.id ? "checkmark" : "doc.on.doc").frame(width: 24, height: 20)
                                                     .contentTransition(.symbolEffect(.replace))
                                                     .animation(reduceMotion ? nil : .snappy(duration: 0.2), value: copied == item.id)
-                                            }.buttonStyle(.borderless).help("复制截图")
+                                            }.buttonStyle(.borderless).help(L("复制截图"))
                                         }
                                     }.padding(.horizontal, 4)
                                 }
@@ -112,7 +112,7 @@ struct ScreenshotGallery: View {
 
     private func dragScreenshot(_ id: UUID) -> NSItemProvider {
         let provider = NSItemProvider()
-        provider.suggestedName = "截图.png"
+        provider.suggestedName = L("截图.png")
         provider.registerDataRepresentation(forTypeIdentifier: UTType.png.identifier, visibility: .all) { done in
             Task {
                 guard let entry = await history.entry(id: id, includeRecall: false) else {

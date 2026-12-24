@@ -66,7 +66,7 @@ final class SampledColors: ObservableObject {
 struct ColorFormatSelector: View {
     @ObservedObject var colors: SampledColors
     var body: some View {
-        Picker("复制格式", selection: $colors.format) {
+        Picker(L("复制格式"), selection: $colors.format) {
             ForEach(SampledColors.Format.allCases, id: \.self) { Text($0.rawValue).tag($0) }
         }.pickerStyle(.segmented).labelsHidden().frame(width: 175)
     }
@@ -88,13 +88,13 @@ struct ColorHistoryView: View {
             HStack {
                 ColorFormatSelector(colors: colors)
                 Spacer()
-                Button(action: sample) { Label("屏幕吸色", systemImage: "eyedropper") }
-                Button("清空") { clearAlert = true }.disabled(colors.history.isEmpty)
+                Button(action: sample) { Label(L("屏幕吸色"), systemImage: "eyedropper") }
+                Button(L("清空")) { clearAlert = true }.disabled(colors.history.isEmpty)
             }.padding(14)
             Divider()
             if items.isEmpty {
-                ContentUnavailableView(navigation.query.isEmpty ? "暂无颜色" : "没有匹配的色值", systemImage: "swatchpalette",
-                    description: Text(navigation.query.isEmpty ? "屏幕吸色后，最近的 \(SampledColors.limit) 个颜色会保存在这里。" : "支持搜索 HEX、RGB 和 HSL。"))
+                ContentUnavailableView(navigation.query.isEmpty ? L("暂无颜色") : L("没有匹配的色值"), systemImage: "swatchpalette",
+                    description: Text(navigation.query.isEmpty ? L("屏幕吸色后，最近的 %ld 个颜色会保存在这里。", SampledColors.limit) : L("支持搜索 HEX、RGB 和 HSL。")))
             } else {
                 ScrollViewReader { proxy in
                     ScrollView {
@@ -124,12 +124,12 @@ struct ColorHistoryView: View {
                                     .background(.background, in: RoundedRectangle(cornerRadius: 11))
                                     .modifier(LibrarySelection(navigation.selected == swatch.id, in: selectionGroup))
                                     .contentShape(Rectangle())
-                                }.buttonStyle(.plain).help("复制 " + value)
+                                }.buttonStyle(.plain).help(L("复制 ") + value)
                                 .overlay(alignment: .bottomTrailing) {
                                     if actionsEnabled {
                                         Button { navigation.actions(for: swatch.id) } label: {
                                             Image(systemName: "ellipsis").frame(width: 28, height: 24)
-                                        }.buttonStyle(.borderless).padding(3).help("这个颜色的快捷操作")
+                                        }.buttonStyle(.borderless).padding(3).help(L("这个颜色的快捷操作"))
                                     }
                                 }
                                 .id(swatch.id)
@@ -142,9 +142,9 @@ struct ColorHistoryView: View {
             }
         }
         .background(Color(nsColor: .paper))
-        .confirmationDialog("清空历史色板？", isPresented: $clearAlert) {
-            Button("清空色板", role: .destructive) { colors.clear() }
-            Button("取消", role: .cancel) {}
-        } message: { Text("剪贴板历史中的色值会保留。") }
+        .confirmationDialog(L("清空历史色板？"), isPresented: $clearAlert) {
+            Button(L("清空色板"), role: .destructive) { colors.clear() }
+            Button(L("取消"), role: .cancel) {}
+        } message: { Text(L("剪贴板历史中的色值会保留。")) }
     }
 }

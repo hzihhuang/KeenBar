@@ -10,6 +10,8 @@ struct FinderTerminal: Codable {
 }
 
 extension FinderTerminal {
+    var displayTitle: String { bundleID == Self.system.bundleID ? L("终端") : title }
+
     var applicationURL: URL? {
         if let path {
             let url = URL(fileURLWithPath: path, isDirectory: true)
@@ -23,7 +25,7 @@ struct FinderTemplate: Codable {
     let id: String
     let fileExtension: String
 
-    var title: String { fileExtension.isEmpty ? "无扩展名" : "." + fileExtension }
+    var title: String { fileExtension.isEmpty ? L("无扩展名") : "." + fileExtension }
     var initialFilename: String { fileExtension.isEmpty ? "index" : "index." + fileExtension }
 
     static let defaults = ["ts", "tsx", "vue", "css", "md"].map {
@@ -33,6 +35,7 @@ struct FinderTemplate: Codable {
 }
 
 struct FinderOptions: Codable {
+    var language: AppLanguage?
     var enabled = true
     var create = true
     var openTerminal = true

@@ -71,16 +71,16 @@ extension AppDelegate {
     func shortcutTitle(_ target: String) -> String {
         if let command = ScreenshotCommand(rawValue: target) { return command.title }
         switch target {
-        case "#launcher": return "全局搜索"
-        case "#actions": return "快捷操作"
-        case "#clipboard": return "呼出剪贴板历史"
-        case "#sequence": return "顺序粘贴"
-        default: return apps.first(where: { $0.id == target })?.title ?? "已保存的应用快捷键"
+        case "#launcher": return L("全局搜索")
+        case "#actions": return L("快捷操作")
+        case "#clipboard": return L("呼出剪贴板历史")
+        case "#sequence": return L("顺序粘贴")
+        default: return apps.first(where: { $0.id == target })?.title ?? L("已保存的应用快捷键")
         }
     }
 
     func shortcutConflict(_ shortcut: Shortcut, owner: String) -> String {
-        "「\(shortcut.label)」已分配给「\(shortcutTitle(owner))」。请选择其他组合键。"
+        L("「%@」已分配给「%@」。请选择其他组合键。", shortcut.label, shortcutTitle(owner))
     }
 
     func setShortcutCapture(_ target: String?) {
@@ -125,7 +125,7 @@ extension AppDelegate {
         }
         let navigation = ScreenshotCommand(rawValue: target)?.historyStep != nil
         guard let shortcut = Shortcut(event: event, allowUnmodified: navigation) else {
-            notice = navigation ? "请选择字母、数字、方向键或常见符号。" : "请使用 ⌃、⌥ 或 ⌘ 搭配字母、数字、方向键或常见符号。"
+            notice = navigation ? L("请选择字母、数字、方向键或常见符号。") : L("请使用 ⌃、⌥ 或 ⌘ 搭配字母、数字、方向键或常见符号。")
             return true
         }
         if let owner = bindings.first(where: { $0.key != target && $0.value == shortcut }) {
@@ -134,11 +134,11 @@ extension AppDelegate {
         }
         let reserved = navigation ? ["W", "Q", ",", "A", "C", "S", "V", "X", "Z"] : ["W", "Q", ","]
         if shortcut.modifiers == UInt32(cmdKey), reserved.contains(shortcut.key) {
-            notice = "「\(shortcut.label)」与菜单快捷键冲突。"
+            notice = L("「%@」与菜单快捷键冲突。", shortcut.label)
             return true
         }
         guard register(target, shortcut, force: true) else {
-            notice = "无法使用「\(shortcut.label)」，它可能已被其他应用占用。"
+            notice = L("无法使用「%@」，它可能已被其他应用占用。", shortcut.label)
             return true
         }
         bindings[target] = shortcut
@@ -151,7 +151,9 @@ extension AppDelegate {
     func clearShortcut(_ target: String) {
         hotkeys?.remove(target)
         if target == "#launcher" { defaults.set(true, forKey: "launcherShortcutCleared") }
-        if target == "#actions" || ScreenshotCommand(rawValue: target) != nil { defaults.set(true, forKey: "shortcutCleared." + target) }
+        if target == "#actions" || ScreenshotCommand(rawValue: target) != nil {
+            defaults.set(true, forKey: "shortcutCleared." + target)
+        }
         bindings.removeValue(forKey: target)
         setShortcutCapture(nil)
         save()

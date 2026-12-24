@@ -22,7 +22,7 @@ struct Connection {
         try check(sqlite3_prepare_v2(handle, sql, -1, &statement, nil))
         defer { sqlite3_finalize(statement) }
         guard sqlite3_bind_parameter_count(statement) == Int32(values.count) else {
-            throw DatabaseError(message: "SQL 参数数量错误")
+            throw DatabaseError(message: L("SQL 参数数量错误"))
         }
         for (offset, value) in values.enumerated() {
             let index = Int32(offset + 1)
@@ -41,7 +41,7 @@ struct Connection {
                         try check(sqlite3_bind_blob(statement, index, $0.baseAddress, Int32($0.count), transient))
                     }
                 }
-            default: throw DatabaseError(message: "不支持的 SQL 参数")
+            default: throw DatabaseError(message: L("不支持的 SQL 参数"))
             }
         }
         var result = [T]()
@@ -114,7 +114,7 @@ final class DatabaseManager {
         guard lockFile >= 0 else { throw CocoaError(.fileReadNoPermission) }
         do {
             guard flock(lockFile, LOCK_EX | LOCK_NB) == 0 else {
-                throw DatabaseError(message: "数据目录正在使用中，请先退出另一份启览。")
+                throw DatabaseError(message: L("数据目录正在使用中，请先退出另一份启览。"))
             }
             try connect()
             try removeOrphans()
@@ -142,7 +142,7 @@ final class DatabaseManager {
             url.path, &raw, SQLITE_OPEN_CREATE | SQLITE_OPEN_READWRITE | SQLITE_OPEN_NOFOLLOW, nil)
         guard code == SQLITE_OK, let raw else {
             sqlite3_close(raw)
-            throw DatabaseError(message: "无法打开本地数据库（SQLite \(code)）。")
+            throw DatabaseError(message: L("无法打开本地数据库（SQLite %ld）。", Int(code)))
         }
         let db = Connection(handle: raw)
         connection = db
@@ -152,7 +152,7 @@ final class DatabaseManager {
         try db.run("PRAGMA secure_delete=ON")
         try db.run("PRAGMA temp_store=MEMORY")
         let version = try db.rows("PRAGMA user_version") { $0.integer(0) }.first
-        guard version == 0 || version == 1 else { throw DatabaseError(message: "请使用更新版本的启览打开数据。") }
+        guard version == 0 || version == 1 else { throw DatabaseError(message: L("请使用更新版本的启览打开数据。")) }
         try db.transaction {
             try db.run("CREATE TABLE IF NOT EXISTS settings(key TEXT PRIMARY KEY,value BLOB NOT NULL)")
             try db.run(
@@ -217,7 +217,7 @@ final class DatabaseManager {
 
     func access<T>(_ body: (Connection) throws -> T) throws -> T {
         try queue.sync {
-            guard let connection else { throw DatabaseError(message: "数据库已关闭") }
+            guard let connection else { throw DatabaseError(message: L("数据库已关闭")) }
             return try body(connection)
         }
     }

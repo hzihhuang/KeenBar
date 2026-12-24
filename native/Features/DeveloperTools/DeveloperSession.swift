@@ -17,7 +17,7 @@ import SwiftUI
     func open(reveal: Bool = false) {
         guard let url = link ?? (tool == .path ? TextTools.path(input) : nil) else { return }
         if reveal && url.isFileURL { NSWorkspace.shared.activateFileViewerSelecting([url]) }
-        else if !NSWorkspace.shared.open(url) { palette?.showNotice("无法打开"); return }
+        else if !NSWorkspace.shared.open(url) { palette?.showNotice(L("无法打开")); return }
         palette?.app.hideClipboard()
     }
     func changeAlpha(_ alpha: Double) {
@@ -30,7 +30,7 @@ import SwiftUI
         let css = "linear-gradient(90deg, \(color.value(.hex)), \(SampledColors.Swatch(rgb).id))"
         let ok = history.writeActionResult(Data(css.utf8), type: .string, remember: true)
         if ok { palette.app.sampleClipboard() }
-        palette.showNotice(ok ? "已复制渐变 CSS" : "复制失败")
+        palette.showNotice(ok ? L("已复制渐变 CSS") : L("复制失败"))
     }
 
     func parameters() {
@@ -39,8 +39,8 @@ import SwiftUI
     }
     var options: [String] {
         if let color { return color.labels }
-        if tool == .url && link != nil { return ["编码", "解码", "参数"] }
-        return decodedURL == nil ? tool.options : ["编码", "仅 Base64", "再解 URL"]
+        if tool == .url && link != nil { return [L("编码"), L("解码"), L("参数")] }
+        return decodedURL == nil ? tool.options : [L("编码"), L("仅 Base64"), L("再解 URL")]
     }
     @Published private(set) var oldText = ""
     @Published private(set) var newText = ""
@@ -175,11 +175,11 @@ import SwiftUI
             return
         }
         guard !input.isEmpty else {
-            publish(.problem("没有可读取的剪贴板文本。请先复制内容，或在 \(tool.rawValue) 后加空格输入。"))
+            publish(.problem(L("没有可读取的剪贴板文本。请先复制内容，或在 %@ 后加空格输入。", tool.rawValue)))
             return
         }
         guard input.utf8.count <= 1_048_576 else {
-            publish(.problem("文本超过 1 MB，请缩短内容后重试。"))
+            publish(.problem(L("文本超过 1 MB，请缩短内容后重试。")))
             return
         }
         worker = Task { [weak self, tool, input, mode] in
@@ -198,11 +198,11 @@ import SwiftUI
 
     private func compareInput() {
         guard !oldText.isEmpty || !newText.isEmpty else {
-            publish(.problem("在上方粘贴两段文字，或点击「试用示例」查看差异。"))
+            publish(.problem(L("在上方粘贴两段文字，或点击「试用示例」查看差异。")))
             return
         }
         guard oldText.utf8.count + newText.utf8.count <= 1_048_576 else {
-            publish(.problem("对比内容超过 1 MB，请缩短文本。"))
+            publish(.problem(L("对比内容超过 1 MB，请缩短文本。")))
             return
         }
         worker = Task { [weak self, oldText, newText] in
@@ -216,7 +216,7 @@ import SwiftUI
 
     private func loadDiff() {
         guard history.recording else {
-            publish(.problem("剪贴板历史已关闭。切换到「手动输入」即可直接对比。"))
+            publish(.problem(L("剪贴板历史已关闭。切换到「手动输入」即可直接对比。")))
             return
         }
         palette?.app.sampleClipboard()
@@ -227,7 +227,7 @@ import SwiftUI
                     scope: .init(kind: .text), offset: 0, limit: 100)
                 guard !Task.isCancelled else { return }
                 guard page.count >= 2 else {
-                    self.publish(.problem("历史里还没有两条不同的文本，请切换到「手动输入」。"))
+                    self.publish(.problem(L("历史里还没有两条不同的文本，请切换到「手动输入」。")))
                     return
                 }
                 self.candidates = page
@@ -236,7 +236,7 @@ import SwiftUI
             }
             let old = self.candidates[self.left], new = self.candidates[self.right]
             guard let before = await self.history.fullText(old), let after = await self.history.fullText(new) else {
-                if !Task.isCancelled { self.publish(.problem("记录已过期，请重新选择。")) }
+                if !Task.isCancelled { self.publish(.problem(L("记录已过期，请重新选择。"))) }
                 return
             }
             guard !Task.isCancelled else { return }
@@ -267,7 +267,7 @@ import SwiftUI
         let copied = history.writeActionResult(data, type: type, remember: true)
         if copied { palette.app.sampleClipboard() }
         if copied, palette.toolParent == nil { palette.app.recordLaunch("#tool." + tool.rawValue) }
-        palette.showNotice(copied ? "已复制" : "复制失败")
+        palette.showNotice(copied ? L("已复制") : L("复制失败"))
         palette.focusSearch()
     }
 }

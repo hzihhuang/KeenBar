@@ -13,7 +13,7 @@ private struct ApplicationPreview: View {
             Text([version, app.id].compactMap { $0 }.joined(separator: "   ·   ")).foregroundStyle(.secondary)
             Text(app.url.path).textSelection(.enabled).font(.system(.callout, design: .monospaced))
                 .multilineTextAlignment(.center).lineLimit(2).truncationMode(.middle)
-            Button("在访达中显示") { close(); NSWorkspace.shared.activateFileViewerSelecting([app.url]) }
+            Button(L("在访达中显示")) { close(); NSWorkspace.shared.activateFileViewerSelecting([app.url]) }
         }.padding(16).frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(Color(nsColor: .paper), in: RoundedRectangle(cornerRadius: 14))
     }
@@ -22,16 +22,16 @@ private struct ApplicationPreview: View {
 extension AppDelegate {
     func searchHint() -> String {
         let hints = [
-            ("#calculator", "试试 200*15% 或 今天+30天，按 Tab 继续计算"),
-            ("#snippets", "输入 ; 查看常用片段，⌘1 快速打开结果"),
-            ("#tool.json", "粘贴 JSON，转换为 TypeScript"),
-            ("#tool.words", "输入 words userProfile 转换变量名"),
-            ("#tool.url", "粘贴一条网址，查看查询参数"),
-            ("#tool.color", "试试 rgba(255, 87, 51, .5)，生成渐变 CSS"),
-            ("#tool.base64", "输入普通文本后按 ⌘B 编码为 Base64")
+            ("#calculator", L("试试 200*15% 或 今天+30天，按 Tab 继续计算")),
+            ("#snippets", L("输入 ; 查看常用片段，⌘1 快速打开结果")),
+            ("#tool.json", L("粘贴 JSON，转换为 TypeScript")),
+            ("#tool.words", L("输入 words userProfile 转换变量名")),
+            ("#tool.url", L("粘贴一条网址，查看查询参数")),
+            ("#tool.color", L("试试 rgba(255, 87, 51, .5)，生成渐变 CSS")),
+            ("#tool.base64", L("输入普通文本后按 ⌘B 编码为 Base64"))
         ]
         let counts = appLaunchCounts
-        return hints.filter { counts[$0.0] == nil }.randomElement()?.1 ?? "搜索应用、输入算式或粘贴内容…"
+        return hints.filter { counts[$0.0] == nil }.randomElement()?.1 ?? L("搜索应用、输入算式或粘贴内容…")
     }
 }
 
@@ -92,14 +92,14 @@ extension PaletteView {
     }
 
     func menuHint() -> String {
-        if appPreview != nil { return "空格收起   ·   回车打开" }
-        if query.isEmpty { return app.lastSearch.isEmpty ? "全局搜索" : "↑ 上次搜索" }
+        if appPreview != nil { return L("空格收起   ·   回车打开") }
+        if query.isEmpty { return app.lastSearch.isEmpty ? L("全局搜索") : L("↑ 上次搜索") }
         if query.utf8.count < 12, let tool = DeveloperTool.allCases.first(where: { $0.rawValue.hasPrefix(query.lowercased()) }) {
-            return "试试  " + tool.demo
+            return L("试试  ") + tool.demo
         }
-        if case .snippet = current { return "常用片段" }
-        if case .app = current { return appPreviewAvailable ? "空格预览" : "方向键选中后按空格预览" }
-        return "全局搜索"
+        if case .snippet = current { return L("常用片段") }
+        if case .app = current { return appPreviewAvailable ? L("空格预览") : L("方向键选中后按空格预览") }
+        return L("全局搜索")
     }
 
     func saveSelectionAsSnippet() {
@@ -107,8 +107,8 @@ extension PaletteView {
         Task { @MainActor [weak self] in
             guard let self, let text = await app.history.fullText(selection), self.selection?.id == selection.id,
                   window.isVisible, window.attachedSheet == nil else { return }
-            guard text.utf8.count <= 65536 else { showNotice("片段不能超过 64 KB"); return }
-            let sheet = NSPanel(contentRect: NSRect(x: 0, y: 0, width: 426, height: 365), styleMask: [.titled],
+            guard text.utf8.count <= 65536 else { showNotice(L("片段不能超过 64 KB")); return }
+            let sheet = NSPanel(contentRect: NSRect(origin: .zero, size: app.interfaceSize.scaled(426, 375)), styleMask: [.titled],
                                 backing: .buffered, defer: false)
             sheet.isReleasedWhenClosed = false
             let item = Snippet(name: String(selection.title.prefix(20)), trigger: ";", body: text)

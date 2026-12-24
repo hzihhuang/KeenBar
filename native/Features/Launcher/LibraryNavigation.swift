@@ -52,9 +52,9 @@ import Combine
             let calendar = Calendar.current
             shots = app.screenshotHistory.records.reversed().filter { record in
                 if tokens.isEmpty { return true }
-                let day = calendar.isDateInToday(record.date) ? "今天" : calendar.isDateInYesterday(record.date) ? "昨天" : ""
+                let day = calendar.isDateInToday(record.date) ? "今天 today" : calendar.isDateInYesterday(record.date) ? "昨天 yesterday" : ""
                 let label = day + " " + Self.dates.string(from: record.date)
-                return tokens.allSatisfy { label.contains($0) }
+                return tokens.allSatisfy { label.localizedCaseInsensitiveContains(String($0)) }
             }
             ids = shots.map { $0.id.uuidString }
         } else {
@@ -122,7 +122,7 @@ extension PaletteView {
 
     @discardableResult func copySwatch(_ value: String) -> Bool {
         let ok = app.screenshotTools.copyColor(value)
-        showNotice(ok ? "已复制  " + value : "无法写入剪贴板")
+        showNotice(ok ? L("已复制  ") + value : L("无法写入剪贴板"))
         focusSearch()
         return ok
     }
@@ -153,8 +153,8 @@ extension PaletteView {
         guard librarySearch === state else { return false }
         libraryTask = nil
         guard page == .shotHistory, state.shot == id else { return false }
-        if !ok { showNotice("无法使用这张截图，请重试") }
-        else if copy { showNotice("已复制截图") }
+        if !ok { showNotice(L("无法使用这张截图，请重试")) }
+        else if copy { showNotice(L("已复制截图")) }
         else { app.hideClipboard() }
         return ok
     }
